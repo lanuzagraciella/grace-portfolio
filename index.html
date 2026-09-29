@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Grace Lanuza - AI and Automation Marketing portfolio">
+<title>Grace Lanuza Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Manrope:wght@400;500;600&display=swap">
+<style>
+/* Layout: one dark gallery column of full-width slides, framed like the deck itself, with a quiet top bar and contact footer */
+:root {
+  --bg: #050505;
+  --surface: #111111;
+  --line: #262420;
+  --fg: #f3efe7;
+  --muted: #a39e94;
+  --accent: #d9cfbd;
+  --display: "Playfair Display", "Didot", "Bodoni 72", Georgia, serif;
+  --body: "Manrope", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.55; margin: 0; }
+a { color: var(--fg); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.bar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.bar-inner, main, footer { max-width: 1200px; margin: 0 auto; padding-inline: 16px; }
+.bar-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 12px; flex-wrap: wrap; }
+.name { font-family: var(--display); font-size: 20px; letter-spacing: .04em; text-transform: uppercase; }
+.role { color: var(--muted); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+.bar-links { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn {
+  font: 500 13px var(--body); color: var(--fg); background: transparent;
+  border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px;
+  text-decoration: none; cursor: pointer; white-space: nowrap;
+}
+.btn:hover { border-color: var(--accent); }
+
+main { display: grid; gap: 28px; padding-block: 28px 12px; }
+figure { margin: 0; }
+figure img {
+  display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--surface);
+}
+
+footer { padding-block: 40px 56px; text-align: center; display: grid; gap: 14px; justify-items: center; }
+footer h2 { font-family: var(--display); font-weight: 600; font-size: clamp(28px, 5vw, 44px); margin: 0; text-wrap: balance; letter-spacing: .02em; }
+.contact { display: flex; gap: 10px 24px; flex-wrap: wrap; justify-content: center; color: var(--muted); }
+.contact span { user-select: all; color: var(--fg); }
+.toast { color: var(--muted); font-size: 13px; min-height: 1.2em; }
+@media (prefers-reduced-motion: no-preference) { .btn { transition: border-color .2s; } }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="bar-inner">
+    <div>
+      <div class="name">Grace Lanuza</div>
+      <div class="role">AI &amp; Automation Marketing</div>
+    </div>
+    <div class="bar-links">
+      <button class="btn" id="copy-top" type="button">Copy email</button>
+      <a class="btn" href="https://www.linkedin.com/in/graciella-lanuza/" target="_blank" rel="noopener">LinkedIn</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <figure><img src="slides/s-01.jpg" alt="Cover: Grace Lanuza, AI and Automation Marketing Specialist"></figure>
+  <figure><img src="slides/s-02.jpg" alt="About me" loading="lazy"></figure>
+  <figure><img src="slides/s-03.jpg" alt="Experience timeline, 2018 to present" loading="lazy"></figure>
+  <figure><img src="slides/s-04.jpg" alt="AI and automation: GoSerif website with voice AI" loading="lazy"></figure>
+  <figure><img src="slides/s-05.jpg" alt="AI and automation: GoSerif Studio workflow diagnostic tool" loading="lazy"></figure>
+  <figure><img src="slides/s-06.jpg" alt="AI and automation: GoSerif Content Engine" loading="lazy"></figure>
+  <figure><img src="slides/s-07.jpg" alt="AI and automation: AI calorie tracker" loading="lazy"></figure>
+  <figure><img src="slides/s-09.jpg" alt="AI and automation: personal creative website portfolio" loading="lazy"></figure>
+  <figure><img src="slides/s-10.jpg" alt="Marketing: end-to-end brokerage marketing system" loading="lazy"></figure>
+  <figure><img src="slides/s-11.jpg" alt="Marketing: branding and brand development" loading="lazy"></figure>
+  <figure><img src="slides/s-12.jpg" alt="Marketing: digital marketing" loading="lazy"></figure>
+  <figure><img src="slides/s-13.jpg" alt="Strategy: business strategy for an AI startup" loading="lazy"></figure>
+  <figure><img src="slides/s-14.jpg" alt="Strategy: event marketing and management" loading="lazy"></figure>
+  <figure><img src="slides/s-15.jpg" alt="Strategy: partnerships, funding and go-to-market" loading="lazy"></figure>
+  <figure><img src="slides/s-16.jpg" alt="Credentials and certifications" loading="lazy"></figure>
+  <figure><img src="slides/s-17.jpg" alt="Let's work together: contact details" loading="lazy"></figure>
+</main>
+
+<footer>
+  <h2>Let's work together</h2>
+  <div class="contact">
+    <div>Email <span id="email">lanuzagraciella@gmail.com</span></div>
+    <div>Phone <span>+971 50 880 8734</span></div>
+  </div>
+  <div class="bar-links">
+    <button class="btn" id="copy-bottom" type="button">Copy email</button>
+    <a class="btn" href="https://www.linkedin.com/in/graciella-lanuza/" target="_blank" rel="noopener">LinkedIn</a>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+</footer>
+
+<script>
+(function () {
+  var email = "lanuzagraciella@gmail.com";
+  var toast = document.getElementById("toast");
+  function selectEmail() {
+    var r = document.createRange();
+    r.selectNodeContents(document.getElementById("email"));
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+  function copy(ev) {
+    var btn = ev.currentTarget;
+    var done = function (msg) {
+      toast.textContent = msg;
+      btn.textContent = msg === "Email copied" ? "Copied" : "Email selected";
+      setTimeout(function () { btn.textContent = "Copy email"; }, 2000);
+    };
+    try {
+      navigator.clipboard.writeText(email).then(function () { done("Email copied"); },
+        function () { selectEmail(); done("Email selected, press Ctrl/Cmd+C to copy"); });
+    } catch (e) { selectEmail(); done("Email selected, press Ctrl/Cmd+C to copy"); }
+  }
+  document.getElementById("copy-top").addEventListener("click", copy);
+  document.getElementById("copy-bottom").addEventListener("click", copy);
+})();
+</script>
+</body>
+</html>
