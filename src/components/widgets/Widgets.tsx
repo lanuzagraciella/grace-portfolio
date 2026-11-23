@@ -13,7 +13,7 @@ function useNow(intervalMs = 1000) {
   return now;
 }
 
-const card = "rounded-[28px] border-[3px] border-[#654635] shadow-[0_8px_0_rgb(101_70_53/.2)]";
+const card = "rounded-[20px] border-[1.5px] border-[#dcb8a6] shadow-[0_14px_30px_-20px_rgb(101_70_53/.6)]";
 
 export function DigitalClock() {
   const { theme, params } = useWidgetTheme("butter");
@@ -85,7 +85,7 @@ export function Pomodoro() {
   const mm = String(Math.floor(left / 60)).padStart(2, "0");
   const ss = String(left % 60).padStart(2, "0");
   const reset = () => { setRunning(false); setLeft(total); };
-  const btn = "rounded-full border-[3px] border-[#654635] px-5 py-2 font-display font-bold shadow-[0_4px_0_#654635] active:translate-y-1 active:shadow-none";
+  const btn = "rounded-[10px] border-[1.5px] border-[#dcb8a6] px-6 py-2.5 font-semibold tracking-wide transition hover:border-[#c99a83]";
 
   return (
     <WidgetShell bg={theme.bg}>

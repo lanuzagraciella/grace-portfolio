@@ -42,7 +42,7 @@ export function ContactForm() {
   const Err = ({ name }: { name: keyof Errors }) => errors[name] ? <p id={`${name}-err`} className="mt-1 text-sm font-semibold text-terracotta-ink">{errors[name]}</p> : null;
 
   return (
-    <div className="gingham rounded-[2.5rem] border-2 border-cocoa p-3">
+    <div className="gingham rounded-[1.75rem] border-[1.5px] border-line p-3">
       <div className="rounded-[2rem] bg-paper p-6 sm:p-8">
         <AnimatePresence mode="wait">
           {state === "sent" ? (

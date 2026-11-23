@@ -40,7 +40,7 @@ export default async function NotionProductPage({ params }: { params: Promise<{ 
         {/* gallery */}
         <div className="space-y-4">
           {demo ? (
-            <div className="overflow-hidden rounded-2xl border-2 border-cocoa bg-paper">
+            <div className="overflow-hidden rounded-[1.25rem] border-[1.5px] border-line bg-paper">
               <iframe src={demo} title={`${p.name} live demo`} className="aspect-[4/3] w-full" loading="lazy" />
               <p className="border-t-2 border-cocoa/15 px-4 py-2 text-center text-sm text-cocoa-soft">↑ live demo — this is exactly what you embed in Notion</p>
             </div>
@@ -64,7 +64,7 @@ export default async function NotionProductPage({ params }: { params: Promise<{ 
           <ul className="space-y-2">
             {n.features.map((f) => <li key={f} className="flex gap-2"><CheckIcon className="mt-0.5 shrink-0 text-olive-deep" width={20} height={20} />{f}</li>)}
           </ul>
-          <AddToBasket id={p.id} name={p.name} className="w-full" />
+          <AddToBasket id={p.id} name={p.name} className="w-full" showQty />
           <div className="rounded-2xl border-2 border-dashed border-cocoa/30 p-4 text-sm">
             <p className="font-display font-semibold">Digital delivery</p>
             <p className="text-cocoa-soft">
@@ -93,7 +93,7 @@ export default async function NotionProductPage({ params }: { params: Promise<{ 
         <h2 className="text-3xl">FAQs</h2>
         <div className="mt-4 space-y-3">
           {n.faqs.map((f) => (
-            <details key={f.q} className="group rounded-2xl border-2 border-cocoa bg-paper p-4 [&_summary::-webkit-details-marker]:hidden">
+            <details key={f.q} className="group rounded-[var(--radius-control)] border-[1.5px] border-line bg-paper p-4 [&_summary::-webkit-details-marker]:hidden">
               <summary className="flex cursor-pointer items-center justify-between font-display text-lg font-semibold text-terracotta-ink">
                 {f.q}<span className="transition group-open:rotate-45">+</span>
               </summary>

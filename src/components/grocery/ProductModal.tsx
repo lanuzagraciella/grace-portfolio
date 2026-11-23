@@ -33,11 +33,11 @@ export function ProductModal({ product, onClose, currency }: { product: Product 
             role="dialog"
             aria-modal="true"
             aria-labelledby="pm-title"
-            className="gingham relative w-full max-w-2xl overflow-hidden rounded-t-[2rem] border-2 border-cocoa sm:rounded-[2rem]"
+            className="gingham relative w-full max-w-2xl overflow-hidden rounded-t-[1.5rem] border-[1.5px] border-line shadow-2xl sm:rounded-[1.5rem]"
             initial={{ y: 60, scale: 0.96 }} animate={{ y: 0, scale: 1 }} exit={{ y: 60, opacity: 0 }}
             transition={{ type: "spring", stiffness: 340, damping: 30 }}
           >
-            <button ref={closeRef} onClick={onClose} className="absolute right-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full border-2 border-cocoa bg-paper" aria-label="Close preview">
+            <button ref={closeRef} onClick={onClose} className="icon-btn absolute right-4 top-4 z-10 h-10 w-10" aria-label="Close preview">
               <CloseIcon />
             </button>
             <div className="grid gap-0 sm:grid-cols-2">
@@ -62,7 +62,7 @@ export function ProductModal({ product, onClose, currency }: { product: Product 
                       {product.includes.map((id) => {
                         const p = getProduct(id);
                         return p ? (
-                          <li key={id} className="flex items-center gap-1.5 rounded-full border border-cocoa/30 bg-vanilla py-1 pl-1 pr-3 text-sm">
+                          <li key={id} className="flex items-center gap-1.5 rounded-[0.6rem] border border-line bg-vanilla py-1 pl-1 pr-3 text-sm">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={p.image} alt="" className="h-7 w-7" />{p.shortName ?? p.name}
                           </li>
@@ -78,7 +78,7 @@ export function ProductModal({ product, onClose, currency }: { product: Product 
                   <li>• Instant digital download after payment</li>
                   <li>• Personal-use licence (one per sticker)</li>
                 </ul>
-                <AddToBasket id={product.id} name={product.name} className="w-full" />
+                <AddToBasket id={product.id} name={product.name} className="w-full" showQty />
               </div>
             </div>
           </motion.div>

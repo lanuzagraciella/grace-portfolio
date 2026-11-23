@@ -75,17 +75,17 @@ export function Header() {
             <div className="absolute inset-0 bg-cocoa/40" onClick={() => setOpen(false)} />
             <motion.nav
               aria-label="Main"
-              className="grid-paper absolute inset-y-0 left-0 flex w-[min(86vw,360px)] flex-col gap-2 border-r-2 border-cocoa p-5 shadow-2xl"
+              className="grid-paper absolute inset-y-0 left-0 flex w-[min(86vw,360px)] flex-col gap-2 border-r-[1.5px] border-line p-5 shadow-2xl"
               initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ type: "spring", stiffness: 380, damping: 36 }}
             >
               <div className="mb-4 flex items-center justify-between">
                 <Logo small />
-                <button className="rounded-full p-2 hover:bg-butter/40" onClick={() => setOpen(false)} aria-label="Close menu"><CloseIcon /></button>
+                <button className="icon-btn h-10 w-10" onClick={() => setOpen(false)} aria-label="Close menu"><CloseIcon /></button>
               </div>
               {site.nav.map((n, i) => (
                 <motion.div key={n.href} initial={{ x: -20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.04 * i }}>
                   <Link href={n.href} aria-current={active(n.href) ? "page" : undefined}
-                    className={`block rounded-2xl border-2 px-4 py-3 font-display text-xl ${active(n.href) ? "border-cocoa bg-butter text-cocoa" : "border-transparent bg-paper/80 text-terracotta-ink"}`}>
+                    className={`block rounded-[var(--radius-control)] border-[1.5px] px-4 py-3 font-display text-xl ${active(n.href) ? "border-terracotta bg-terracotta text-paper" : "border-line bg-paper text-terracotta-ink"}`}>
                     {n.label}
                   </Link>
                 </motion.div>

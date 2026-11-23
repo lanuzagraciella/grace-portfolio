@@ -14,7 +14,7 @@ export function ProductCard({ product }: { product: Product }) {
         {isNotion ? (
           <NotionCover product={product} />
         ) : (
-          <div className="gingham grid aspect-[4/3] place-items-center rounded-2xl border-2 border-cocoa">
+          <div className="gingham grid aspect-[4/3] place-items-center rounded-[1rem] border-[1.5px] border-line">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={product.image} alt="" className="sticker-img w-1/2 transition duration-300 group-hover:scale-110 group-hover:-rotate-6" />
           </div>

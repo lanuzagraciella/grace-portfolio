@@ -35,7 +35,7 @@ export function NewsletterForm({ source = "site", compact = false }: { source?: 
           <div className="flex flex-col gap-2 sm:flex-row">
             <label className="flex-1">
               <span className="sr-only">Email address</span>
-              <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="field rounded-full" />
+              <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="field" />
             </label>
             <button className="btn btn-primary" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Sign me up"}</button>
           </div>

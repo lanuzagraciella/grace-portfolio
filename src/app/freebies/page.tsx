@@ -42,7 +42,7 @@ export default function FreebiesPage() {
         ))}
       </ul>
 
-      <section className="gingham mx-auto mt-20 max-w-4xl rounded-[2.5rem] border-2 border-cocoa p-3">
+      <section className="gingham mx-auto mt-20 max-w-4xl rounded-[1.75rem] border-[1.5px] border-line p-3">
         <div className="grid items-center gap-6 rounded-[2rem] bg-vanilla p-8 md:grid-cols-2">
           <div>
             <h2 className="text-3xl">Want new freebies first?</h2>

@@ -82,7 +82,7 @@ export function Basket({ droppable = true, compact = false }: { droppable?: bool
                 )}
                 <button
                   onClick={() => remove(l.id)}
-                  className="absolute right-[8%] top-[8%] grid h-8 w-8 place-items-center rounded-full border-2 border-cocoa bg-paper text-cocoa opacity-0 shadow transition group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                  className="absolute right-[8%] top-[8%] icon-btn h-8 w-8 opacity-0 shadow transition group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
                   aria-label={`Remove ${p.name} from basket`}
                 >
                   <CloseIcon width={15} height={15} strokeWidth={3} />

@@ -30,7 +30,7 @@ export function BasketReview() {
     <div className="mx-auto grid max-w-5xl gap-8 md:grid-cols-[1fr_340px]">
       <section className="card p-6 sm:p-8">
         <h1 className="text-4xl">Your basket</h1>
-        <ul className="mt-6 divide-y-2 divide-dashed divide-cocoa/15">
+        <ul className="mt-6 divide-y divide-line">
           <AnimatePresence initial={false}>
             {priced.lines.map((l) => {
               const p = getProduct(l.id)!;
@@ -49,7 +49,7 @@ export function BasketReview() {
                     <p className="text-sm capitalize text-cocoa-soft">{p.kind.replace("-", " ")}{l.qty > 1 ? ` · ×${l.qty}` : ""}</p>
                   </div>
                   <span className="font-mono font-semibold">{m(l.lineCents)}</span>
-                  <button onClick={() => remove(l.id)} className="grid h-9 w-9 place-items-center rounded-full border-2 border-cocoa/30 hover:border-cocoa" aria-label={`Remove ${p.name}`}>
+                  <button onClick={() => remove(l.id)} className="icon-btn h-9 w-9" aria-label={`Remove ${p.name}`}>
                     <CloseIcon width={16} height={16} />
                   </button>
                 </motion.li>

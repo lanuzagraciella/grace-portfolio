@@ -88,7 +88,7 @@ export default async function Home() {
                       <h3 className="text-2xl">{c.title}</h3>
                       <p className="hand text-xl text-olive-deep">{c.note}</p>
                     </div>
-                    <span className="grid h-10 w-10 place-items-center rounded-full border-2 border-cocoa transition group-hover:bg-butter"><ArrowIcon width={18} height={18} /></span>
+                    <span className="icon-btn h-10 w-10 transition group-hover:bg-butter/40"><ArrowIcon width={18} height={18} /></span>
                   </div>
                 </Link>
               </li>
@@ -143,7 +143,7 @@ export default async function Home() {
 
       {/* ---------------- newsletter ---------------- */}
       <section aria-labelledby="letters" className="px-4 sm:px-6">
-        <div className="gingham mx-auto max-w-5xl rounded-[2.5rem] border-2 border-cocoa p-3">
+        <div className="gingham mx-auto max-w-5xl rounded-[1.75rem] border-[1.5px] border-line p-3">
           <div className="grid items-center gap-8 rounded-[2rem] bg-vanilla p-8 sm:p-12 md:grid-cols-[1fr_1.2fr]">
             <div>
               <p className="eyebrow">Little letters</p>

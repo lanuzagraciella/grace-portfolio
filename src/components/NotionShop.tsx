@@ -19,18 +19,18 @@ export function NotionShop({ templates, widgets }: { templates: Product[]; widge
 
   return (
     <section className="mx-auto max-w-7xl px-4 pb-10 sm:px-6">
-      <div role="tablist" aria-label="Product type" className="mx-auto mt-6 flex w-fit gap-1 rounded-full border-2 border-cocoa bg-paper p-1">
+      <div role="tablist" aria-label="Product type" className="mx-auto mt-6 flex w-fit gap-1 rounded-[var(--radius-control)] border-[1.5px] border-line bg-paper p-1">
         {[["templates", `Templates (${templates.length})`], ["widgets", `Widgets (${widgets.length})`]].map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className="relative rounded-full px-6 py-2 font-display font-semibold">
-            {tab === id && <motion.span layoutId="tabpill" className="absolute inset-0 rounded-full bg-terracotta" transition={{ type: "spring", stiffness: 400, damping: 32 }} />}
-            <span className={`relative ${tab === id ? "text-paper" : "text-cocoa"}`}>{label}</span>
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className="relative rounded-[0.6rem] px-6 py-2 text-[15px] font-semibold tracking-wide">
+            {tab === id && <motion.span layoutId="tabpill" className="absolute inset-0 rounded-[0.6rem] bg-terracotta" transition={{ type: "spring", stiffness: 400, damping: 32 }} />}
+            <span className={`relative ${tab === id ? "text-paper" : "text-ink-soft"}`}>{label}</span>
           </button>
         ))}
       </div>
       <div role="group" aria-label="Category" className="mt-6 flex flex-wrap justify-center gap-2">
         {cats.map((c) => (
           <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c}
-            className={`rounded-full border-2 px-3.5 py-1 font-display text-sm font-semibold ${cat === c ? "border-cocoa bg-olive text-paper" : "border-cocoa/25 bg-vanilla hover:border-cocoa"}`}>{c}</button>
+            className="chip">{c}</button>
         ))}
       </div>
       <motion.div layout className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

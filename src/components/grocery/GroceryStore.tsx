@@ -92,12 +92,12 @@ export function GroceryStore() {
               <label className="relative block max-w-md">
                 <span className="sr-only">Search groceries</span>
                 <SearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-cocoa-soft" width={20} height={20} />
-                <input id="search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the shelves… (butter, shrimp)" className="field rounded-full pl-10" />
+                <input id="search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the shelves… (butter, shrimp)" className="field pl-10" />
               </label>
               <div role="group" aria-label="Filter by aisle" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
                 {chips.map((c) => (
                   <button key={c.id} onClick={() => setAisle(c.id)} aria-pressed={aisle === c.id}
-                    className={`shrink-0 rounded-full border-2 px-3.5 py-1.5 font-display text-sm font-semibold transition ${aisle === c.id ? "border-cocoa bg-terracotta text-paper" : "border-cocoa/25 bg-vanilla text-cocoa hover:border-cocoa"}`}>
+                    className="chip">
                     {c.label}
                   </button>
                 ))}
@@ -122,7 +122,7 @@ export function GroceryStore() {
             )}
           </AnimatePresence>
           {aisles.length === 0 && shownBundles.length === 0 && (
-            <div className="rounded-3xl border-2 border-dashed border-cocoa/30 p-10 text-center">
+            <div className="rounded-[1.25rem] border-[1.5px] border-dashed border-line p-10 text-center">
               <p className="hand text-3xl text-olive-deep">nothing on these shelves matches “{query}”</p>
               <button className="btn btn-secondary btn-sm mt-4" onClick={() => { setQuery(""); setAisle("all"); }}>Show everything</button>
             </div>
@@ -150,7 +150,7 @@ export function GroceryStore() {
           <motion.div className="fixed inset-0 z-50 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <div className="absolute inset-0 bg-cocoa/45" onClick={() => setDrawer(false)} />
             <motion.div role="dialog" aria-modal="true" aria-label="Your basket"
-              className="grid-paper absolute inset-x-0 bottom-0 max-h-[92dvh] overflow-y-auto rounded-t-[2rem] border-t-2 border-cocoa px-4 pb-8 pt-4"
+              className="grid-paper absolute inset-x-0 bottom-0 max-h-[92dvh] overflow-y-auto rounded-t-[1.5rem] border-t-[1.5px] border-line px-4 pb-8 pt-4"
               initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 320, damping: 34 }}
               drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
               onDragEnd={(_, info) => info.offset.y > 120 && setDrawer(false)}
@@ -158,7 +158,7 @@ export function GroceryStore() {
               <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-cocoa/30" aria-hidden />
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="text-2xl">Your basket</h2>
-                <button onClick={() => setDrawer(false)} className="grid h-10 w-10 place-items-center rounded-full border-2 border-cocoa bg-paper" aria-label="Close basket"><CloseIcon /></button>
+                <button onClick={() => setDrawer(false)} className="icon-btn h-10 w-10" aria-label="Close basket"><CloseIcon /></button>
               </div>
               <Basket droppable={false} compact />
               <div className="mt-6"><MiniReceipt /></div>

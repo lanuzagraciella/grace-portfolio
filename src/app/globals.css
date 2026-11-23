@@ -19,6 +19,9 @@
   --color-cocoa-soft: #8a6b58;
   --color-blush: #ebc9c4;
   --color-grid: #ece0bb;
+  --color-line: #dcb8a6; /* soft terracotta outline for boxes & buttons */
+  --color-line-strong: #c99a83;
+  --color-ink-soft: #a25e42; /* softer terracotta text, still AA on paper */
 
   --font-display: var(--font-fredoka), "Baloo 2", ui-rounded, system-ui, sans-serif;
   --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
@@ -26,6 +29,7 @@
   --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
 
   --radius-blob: 2.25rem;
+  --radius-control: 0.75rem;
   --shadow-sticker: 0 2px 0 rgba(101, 70, 53, 0.12), 0 10px 22px -10px rgba(101, 70, 53, 0.45);
   --shadow-card: 0 1px 0 rgba(101, 70, 53, 0.1), 0 18px 40px -24px rgba(101, 70, 53, 0.55);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -96,23 +100,54 @@
     background-size: 18px 18px;
   }
 
-  /* Buttons */
+  /* Buttons — thin soft outline, gently rounded, like a boutique shop form */
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-    font-family: var(--font-display); font-weight: 600; font-size: 1rem;
-    padding: 0.8rem 1.4rem; border-radius: 999px;
-    border: 2px solid var(--color-cocoa);
-    transition: transform 0.25s var(--ease-spring), box-shadow 0.2s, background 0.2s;
-    box-shadow: 0 4px 0 var(--color-cocoa);
+    font-family: var(--font-sans); font-weight: 600; font-size: 0.98rem; letter-spacing: 0.03em;
+    padding: 0.85rem 1.6rem; border-radius: var(--radius-control);
+    border: 1.5px solid var(--color-line);
+    background: var(--color-paper); color: var(--color-ink-soft);
+    transition: border-color .2s, background-color .2s, color .2s, transform .2s, box-shadow .2s;
     cursor: pointer; white-space: nowrap; text-decoration: none;
   }
-  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--color-cocoa); }
-  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--color-cocoa); }
-  .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: 0 4px 0 var(--color-cocoa); }
-  .btn-primary { background: var(--color-terracotta); color: var(--color-paper); }
-  .btn-secondary { background: var(--color-paper); color: var(--color-cocoa); }
-  .btn-olive { background: var(--color-olive); color: var(--color-paper); }
-  .btn-sm { padding: 0.45rem 0.9rem; font-size: 0.875rem; box-shadow: 0 3px 0 var(--color-cocoa); }
+  .btn:hover { border-color: var(--color-line-strong); background: #fff8ef; transform: translateY(-1px); box-shadow: 0 6px 16px -12px rgb(162 94 66 / .55); }
+  .btn:active { transform: none; box-shadow: none; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-secondary { background: var(--color-paper); color: var(--color-ink-soft); }
+  .btn-primary { background: var(--color-terracotta); border-color: var(--color-terracotta); color: var(--color-paper); }
+  .btn-primary:hover { background: #a8543a; border-color: #a8543a; }
+  .btn-olive { background: var(--color-olive-deep); border-color: var(--color-olive-deep); color: var(--color-paper); }
+  .btn-olive:hover { background: #535c27; border-color: #535c27; }
+  .btn-sm { padding: 0.5rem 1rem; font-size: 0.85rem; border-radius: 0.6rem; }
+
+  /* Filter chips / tabs */
+  .chip {
+    display: inline-flex; align-items: center; gap: .35rem; flex-shrink: 0;
+    padding: 0.45rem 0.95rem; border-radius: 0.6rem;
+    border: 1.5px solid var(--color-line); background: var(--color-paper);
+    font-weight: 600; font-size: 0.875rem; letter-spacing: .02em; color: var(--color-ink-soft);
+    transition: border-color .2s, background-color .2s, color .2s;
+  }
+  .chip:hover { border-color: var(--color-line-strong); }
+  .chip[aria-pressed="true"], .chip[aria-selected="true"] { background: var(--color-terracotta); border-color: var(--color-terracotta); color: var(--color-paper); }
+
+  /* Round icon button (close, remove) */
+  .icon-btn {
+    display: inline-grid; place-items: center; border-radius: 0.6rem;
+    border: 1.5px solid var(--color-line); background: var(--color-paper); color: var(--color-ink-soft);
+    transition: border-color .2s, background-color .2s;
+  }
+  .icon-btn:hover { border-color: var(--color-line-strong); background: #fff8ef; }
+
+  /* Quantity stepper, as on the reference product form */
+  .qty {
+    display: inline-flex; align-items: center; border: 1.5px solid var(--color-line);
+    border-radius: 0.5rem; background: var(--color-paper); color: var(--color-ink-soft);
+  }
+  .qty button { width: 3rem; height: 3rem; display: grid; place-items: center; opacity: .8; }
+  .qty button:hover:not(:disabled) { opacity: 1; }
+  .qty button:disabled { opacity: .3; cursor: not-allowed; }
+  .qty output { min-width: 2.5rem; text-align: center; font-size: 1.05rem; color: var(--color-cocoa); }
 
   /* Oval grocery labels from the reference ("CHILI PEPPAH", "GINGER") */
   .oval-label {
@@ -131,16 +166,19 @@
   }
   .card {
     background: var(--color-paper);
-    border: 2px solid var(--color-cocoa);
-    border-radius: 1.5rem;
-    box-shadow: var(--shadow-card);
+    border: 1.5px solid var(--color-line);
+    border-radius: 1.25rem;
+    box-shadow: 0 14px 34px -26px rgb(101 70 53 / 0.45);
   }
   .field {
     width: 100%; background: var(--color-paper);
-    border: 2px solid var(--color-cocoa-soft); border-radius: 0.9rem;
-    padding: 0.7rem 0.9rem; color: var(--color-cocoa); font-size: 1rem;
+    border: 1.5px solid var(--color-line); border-radius: var(--radius-control);
+    padding: 0.75rem 0.95rem; color: var(--color-cocoa); font-size: 1rem;
+    transition: border-color .2s, box-shadow .2s;
   }
-  .field:focus { outline: none; border-color: var(--color-terracotta); box-shadow: 0 0 0 4px rgb(182 93 61 / 0.18); }
+  .field::placeholder { color: #b9998a; }
+  .field:hover { border-color: var(--color-line-strong); }
+  .field:focus { outline: none; border-color: var(--color-terracotta); box-shadow: 0 0 0 3px rgb(182 93 61 / 0.14); }
   .sticker-img { filter: drop-shadow(0 6px 8px rgb(101 70 53 / 0.28)); }
 
   .prose-cozy { font-size: 1.075rem; line-height: 1.75; color: var(--color-cocoa); }

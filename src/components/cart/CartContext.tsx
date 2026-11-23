@@ -11,6 +11,7 @@ type Action =
   | { type: "add"; id: string }
   | { type: "remove"; id: string }
   | { type: "clear" }
+  | { type: "setQty"; id: string; qty: number }
   | { type: "load"; lines: BasketLine[] };
 
 function reducer(lines: BasketLine[], a: Action): BasketLine[] {
@@ -19,6 +20,13 @@ function reducer(lines: BasketLine[], a: Action): BasketLine[] {
       return a.lines;
     case "clear":
       return [];
+    case "setQty": {
+      const p = getProduct(a.id);
+      if (!p) return lines;
+      const qty = Math.max(0, Math.min(maxQtyFor(p), Math.floor(a.qty)));
+      if (qty === 0) return lines.filter((l) => l.id !== a.id);
+      return lines.some((l) => l.id === a.id) ? lines.map((l) => (l.id === a.id ? { ...l, qty } : l)) : [...lines, { id: a.id, qty }];
+    }
     case "remove":
       return lines.filter((l) => l.id !== a.id);
     case "add": {
@@ -39,6 +47,8 @@ interface CartValue {
   lastAdded: { id: string; at: number } | null;
   add: (id: string) => "added" | "already";
   remove: (id: string) => void;
+  setQty: (id: string, qty: number) => void;
+  qtyOf: (id: string) => number;
   clear: () => void;
   has: (id: string) => boolean;
 }
@@ -90,9 +100,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
   const remove = useCallback((id: string) => dispatch({ type: "remove", id }), []);
   const clear = useCallback(() => dispatch({ type: "clear" }), []);
+  const setQty = useCallback((id: string, qty: number) => dispatch({ type: "setQty", id, qty }), []);
+  const qtyOf = useCallback((id: string) => lines.find((l) => l.id === id)?.qty ?? 0, [lines]);
   const priced = useMemo(() => priceBasket(lines, catalog), [lines]);
 
-  const value = useMemo(() => ({ lines, priced, ready, lastAdded, add, remove, clear, has }), [lines, priced, ready, lastAdded, add, remove, clear, has]);
+  const value = useMemo(
+    () => ({ lines, priced, ready, lastAdded, add, remove, clear, has, setQty, qtyOf }),
+    [lines, priced, ready, lastAdded, add, remove, clear, has, setQty, qtyOf],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

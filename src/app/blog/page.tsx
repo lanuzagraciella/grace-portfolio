@@ -37,7 +37,7 @@ export default async function BlogPage() {
 
       <BlogIndex posts={rest} categories={blogCategories} />
 
-      <section className="gingham mt-20 rounded-[2.5rem] border-2 border-cocoa p-3">
+      <section className="gingham mt-20 rounded-[1.75rem] border-[1.5px] border-line p-3">
         <div className="grid items-center gap-6 rounded-[2rem] bg-vanilla p-8 md:grid-cols-2">
           <div><h2 className="text-3xl">Get new posts by email</h2><p className="text-cocoa-soft">A couple of letters a month. No spam, ever.</p></div>
           <NewsletterForm source="blog" />

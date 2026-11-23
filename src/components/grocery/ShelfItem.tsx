@@ -49,8 +49,8 @@ export function ShelfItem({ product, onPreview, currency }: { product: Product; 
       </div>
 
       {/* price tag hanging off the shelf edge */}
-      <div className="relative mt-1 w-[88%] max-w-[170px] rounded-b-xl rounded-t-sm border-2 border-t-0 border-cocoa bg-paper px-2 pb-2 pt-1.5 text-center shadow-sm">
-        <p className="truncate font-display text-[15px] font-semibold text-terracotta-ink" title={product.name}>{label}</p>
+      <div className="relative mt-1 w-[88%] max-w-[170px] rounded-b-[0.75rem] rounded-t-[0.2rem] border-[1.5px] border-t-0 border-line bg-paper px-2.5 pb-2.5 pt-2 text-center shadow-[0_10px_20px_-16px_rgb(101_70_53/.6)]">
+        <p className="truncate text-[14px] font-bold tracking-wide text-terracotta-ink" title={product.name}>{label}</p>
         <div className="mt-1 flex items-center justify-between gap-1">
           <span className="font-mono text-sm font-semibold text-cocoa">{formatMoney(product.priceCents, currency)}</span>
           <motion.button
@@ -58,7 +58,7 @@ export function ShelfItem({ product, onPreview, currency }: { product: Product; 
             onClick={() => (inBasket ? remove(product.id) : add(product.id))}
             aria-pressed={inBasket}
             aria-label={inBasket ? `Remove ${product.name} from basket` : `Add ${product.name} to basket`}
-            className={`inline-flex items-center gap-1 rounded-full border-2 border-cocoa px-2 py-0.5 font-display text-xs font-semibold transition ${inBasket ? "bg-olive text-paper" : "bg-butter text-cocoa hover:bg-burnt hover:text-paper"}`}
+            className={`inline-flex items-center gap-1 rounded-[0.5rem] border-[1.5px] px-2.5 py-1 text-xs font-semibold tracking-wide transition ${inBasket ? "border-olive-deep bg-olive-deep text-paper" : "border-line bg-paper text-ink-soft hover:border-line-strong hover:bg-[#fff8ef]"}`}
           >
             {inBasket ? <CheckIcon width={13} height={13} strokeWidth={3} /> : <PlusIcon width={13} height={13} strokeWidth={3} />}
             {inBasket ? "in" : "add"}

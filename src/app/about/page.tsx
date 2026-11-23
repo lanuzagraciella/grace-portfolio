@@ -30,7 +30,7 @@ export default function AboutPage() {
             <PhotoFrame className="aspect-square w-full !rounded-xl" label="your desk" />
             <span className={tape} />
           </div>
-          <div className="absolute right-4 top-0 rotate-[4deg] rounded-xl border-2 border-cocoa bg-paper p-4 shadow-[var(--shadow-card)]">
+          <div className="absolute right-4 top-0 rotate-[4deg] rounded-xl border-[1.5px] border-line bg-paper p-4 shadow-[var(--shadow-card)]">
             <p className="hand text-2xl leading-tight text-terracotta-ink">note to self:<br />make it cozy.</p>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -58,7 +58,7 @@ export default function AboutPage() {
         <div className="mt-10 grid gap-6 md:grid-cols-3">
           {a.loves.map((l, i) => (
             <Reveal key={l.title} delay={i * 0.1}>
-              <div className={`h-full rounded-[2rem] border-2 border-cocoa p-7 ${["bg-butter", "bg-olive text-paper", "bg-blush"][i]}`}>
+              <div className={`h-full rounded-[1.25rem] border-[1.5px] border-line p-7 ${["bg-butter", "bg-olive text-paper", "bg-blush"][i]}`}>
                 <h3 className={`text-2xl ${i === 1 ? "!text-paper" : ""}`}>{l.title}</h3>
                 <p className="mt-2">{l.note}</p>
               </div>

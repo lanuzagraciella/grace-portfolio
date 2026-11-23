@@ -140,7 +140,7 @@ export function OrderExperience({ refId, barcodeSvg, barcodeText, origin }: { re
                   <motion.div variants={item} id="downloads" className="card scroll-mt-6 p-6">
                     <h2 className="text-2xl">Your downloads</h2>
                     <p className="text-sm text-cocoa-soft">File links are private to you and refresh each time you open this page. Bookmark it to come back any time.</p>
-                    <ul className="mt-4 divide-y-2 divide-dashed divide-cocoa/15">
+                    <ul className="mt-4 divide-y divide-line">
                       {order.deliverables.map((d) => <DeliverableRow key={d.itemId} d={d} origin={origin} />)}
                     </ul>
                   </motion.div>

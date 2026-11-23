@@ -22,7 +22,7 @@ export function NotionCover({ product, small = false }: { product: Product; smal
     <div
       role="img"
       aria-label={`${product.name} preview illustration`}
-      className={`relative aspect-[4/3] w-full overflow-hidden ${small ? "rounded-xl" : "rounded-2xl"} border-2 border-cocoa`}
+      className={`relative aspect-[4/3] w-full overflow-hidden ${small ? "rounded-xl" : "rounded-[1.25rem]"} border-[1.5px] border-line`}
       style={{ background: t.bg }}
     >
       {product.kind === "notion-widget" ? <WidgetArt widget={product.widget} t={t} /> : <PageArt t={t} title={product.name} small={small} />}
@@ -55,7 +55,7 @@ function PageArt({ t, title, small }: { t: (typeof THEME)[Theme]; title: string;
 }
 
 function WidgetArt({ widget, t }: { widget?: string; t: (typeof THEME)[Theme] }) {
-  const face = "grid place-items-center rounded-[22%] border-[3px] border-cocoa bg-paper shadow-[0_8px_0_rgb(101_70_53/.2)]";
+  const face = "grid place-items-center rounded-[18%] border-[1.5px] border-line bg-paper shadow-[0_10px_24px_-14px_rgb(101_70_53/.5)]";
   if (widget === "analog-clock") {
     return (
       <div className="absolute inset-0 grid place-items-center">

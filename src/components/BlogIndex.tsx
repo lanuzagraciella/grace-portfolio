@@ -19,13 +19,13 @@ export function BlogIndex({ posts, categories }: { posts: PostMeta[]; categories
         <div role="group" aria-label="Filter posts by category" className="flex flex-wrap gap-2">
           {["All", ...used].map((c) => (
             <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c}
-              className={`rounded-full border-2 px-3.5 py-1 font-display text-sm font-semibold ${cat === c ? "border-cocoa bg-terracotta text-paper" : "border-cocoa/25 bg-paper hover:border-cocoa"}`}>{c}</button>
+              className="chip">{c}</button>
           ))}
         </div>
         <label className="relative w-full md:w-72">
           <span className="sr-only">Search posts</span>
           <SearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-cocoa-soft" width={18} height={18} />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search posts…" className="field rounded-full pl-10" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search posts…" className="field pl-10" />
         </label>
       </div>
       <motion.div layout className="mt-10 grid gap-10 sm:grid-cols-2 lg:grid-cols-3">

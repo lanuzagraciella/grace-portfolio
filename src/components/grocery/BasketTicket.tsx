@@ -43,9 +43,9 @@ export function BasketTicket() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls="basket-receipt"
-        className="flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-cocoa bg-paper px-5 py-3 font-mono text-sm text-cocoa shadow-[0_6px_0_var(--color-cocoa)] transition hover:-translate-y-0.5"
+        className="flex w-full items-center justify-between gap-3 rounded-[var(--radius-control)] border-[1.5px] border-line bg-paper px-5 py-3.5 font-mono text-sm text-cocoa shadow-[0_12px_28px_-18px_rgb(101_70_53/.6)] transition hover:border-line-strong"
       >
-        <span className="font-display text-base font-semibold">{count} {count === 1 ? "item" : "items"} · receipt {open ? "▾" : "▴"}</span>
+        <span className="font-sans text-[15px] font-semibold tracking-wide text-ink-soft">{count} {count === 1 ? "item" : "items"} · receipt {open ? "▾" : "▴"}</span>
         <motion.span key={priced.totalCents} initial={{ scale: 1.2 }} animate={{ scale: 1 }} className="text-base font-semibold tabular-nums">
           {formatMoney(ready ? priced.totalCents : 0, priced.currency)}
         </motion.span>

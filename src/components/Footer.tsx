@@ -21,7 +21,7 @@ export function Footer() {
           <p className="font-display text-lg">Say hello</p>
           <ul className="flex flex-wrap gap-2">
             {site.socials.map((s) => (
-              <li key={s.label}><a href={s.href} className="inline-block rounded-full border-2 border-paper/70 px-3 py-1 text-sm hover:bg-paper hover:text-terracotta" rel="me noopener" target="_blank">{s.label}</a></li>
+              <li key={s.label}><a href={s.href} className="inline-block rounded-[0.6rem] border-[1.5px] border-paper/60 px-3 py-1 text-sm transition hover:bg-paper hover:text-terracotta" rel="me noopener" target="_blank">{s.label}</a></li>
             ))}
           </ul>
           <p className="pt-4 text-sm text-paper/75">© {new Date().getFullYear()} {site.name}. All artwork is mine — please don&apos;t resell.</p>
