@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+<rect width="400" height="300" fill="#EBC9C4"/>
+<circle cx="200" cy="160" r="90" fill="#FFFDF7" stroke="#654635" stroke-width="6"/>
+<rect x="180" y="52" width="40" height="22" rx="6" fill="#B65D3D" stroke="#654635" stroke-width="5"/>
+<text x="200" y="178" text-anchor="middle" font-size="48" fill="#B65D3D" font-family="'Fredoka','Arial Rounded MT Bold','Trebuchet MS',sans-serif" font-weight="700">25:00</text>
+</svg>

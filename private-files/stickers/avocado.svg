@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+<defs>
+<filter id="die" x="-20%" y="-20%" width="140%" height="140%">
+<feMorphology in="SourceAlpha" operator="dilate" radius="7" result="d"/>
+<feFlood flood-color="#FFFFFF"/><feComposite in2="d" operator="in" result="w"/>
+<feMorphology in="SourceAlpha" operator="dilate" radius="8" result="d2"/>
+<feFlood flood-color="#E9DFC6"/><feComposite in2="d2" operator="in" result="rim"/>
+<feMerge><feMergeNode in="rim"/><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+
+</defs>
+<g filter="url(#die)" stroke="#654635" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+
+<path d="M120 30 c30 0 40 34 46 62 c10 40 14 60 0 86 c-12 22 -32 32 -46 32 c-14 0 -34 -10 -46 -32 c-14 -26 -10 -46 0 -86 c6 -28 16 -62 46 -62z" fill="#556B2F"/>
+<path d="M120 44 c22 0 30 28 36 52 c8 34 10 52 0 74 c-10 18 -24 26 -36 26 c-12 0 -26 -8 -36 -26 c-10 -22 -8 -40 0 -74 c6 -24 14 -52 36 -52z" fill="#D9E3A1" stroke-width="3"/>
+<path d="M120 54 c18 0 24 24 28 44 c6 28 8 44 0 62 c-8 14 -18 20 -28 20 c-10 0 -20 -6 -28 -20 c-8 -18 -6 -34 0 -62 c4 -20 10 -44 28 -44z" fill="#EEF2C0" stroke="none"/>
+<circle cx="120" cy="140" r="30" fill="#A5673F"/>
+<path d="M104 124 q6 -10 16 -10" fill="none" stroke="#FFFFFF" stroke-width="5" opacity=".7"/>
+<g stroke="#654635" fill="#654635">
+<circle cx="112.8" cy="142" r="2.08" stroke-width="0"/>
+<circle cx="127.2" cy="142" r="2.08" stroke-width="0"/>
+<path d="M116.8 146 q3.2 3.2 6.4 0" fill="none" stroke-width="1.92"/>
+<circle cx="108" cy="146" r="2.4000000000000004" fill="#E07F86" stroke-width="0" opacity=".55"/>
+<circle cx="132" cy="146" r="2.4000000000000004" fill="#E07F86" stroke-width="0" opacity=".55"/>
+</g>
+
+</g>
+</svg>

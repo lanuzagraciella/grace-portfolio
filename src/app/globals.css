@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Design tokens — the "little grocery" palette.
+   Colours were nudged from the brief for contrast: terracotta-ink and
+   cocoa pass WCAG AA as text on vanilla and paper.
+------------------------------------------------------------------- */
+@theme {
+  --color-vanilla: #faf3dc;
+  --color-vanilla-deep: #f3e8c4;
+  --color-paper: #fffdf7;
+  --color-terracotta: #b65d3d;
+  --color-terracotta-ink: #9a4a2e; /* text-safe terracotta */
+  --color-burnt: #d98056;
+  --color-olive: #89964c;
+  --color-olive-deep: #5f6a2e; /* text-safe olive */
+  --color-butter: #ebcb76;
+  --color-cocoa: #654635;
+  --color-cocoa-soft: #8a6b58;
+  --color-blush: #ebc9c4;
+  --color-grid: #ece0bb;
+
+  --font-display: var(--font-fredoka), "Baloo 2", ui-rounded, system-ui, sans-serif;
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-hand: var(--font-caveat), "Comic Sans MS", cursive;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  --radius-blob: 2.25rem;
+  --shadow-sticker: 0 2px 0 rgba(101, 70, 53, 0.12), 0 10px 22px -10px rgba(101, 70, 53, 0.45);
+  --shadow-card: 0 1px 0 rgba(101, 70, 53, 0.1), 0 18px 40px -24px rgba(101, 70, 53, 0.55);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-vanilla);
+    color: var(--color-cocoa);
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-vanilla);
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    color: var(--color-terracotta-ink);
+    text-wrap: balance;
+    line-height: 1.05;
+  }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--color-butter); color: var(--color-cocoa); }
+  :focus-visible {
+    outline: 3px dashed var(--color-terracotta);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Paper grain: a tiny inline SVG noise, kept faint so text stays crisp. */
+  .paper-grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .27 0 0 0 0 .2 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  /* Notebook grid, like the cream tiled wall in the grocery reference. */
+  .grid-paper {
+    background-color: var(--color-vanilla);
+    background-image:
+      linear-gradient(var(--color-grid) 1.5px, transparent 1.5px),
+      linear-gradient(90deg, var(--color-grid) 1.5px, transparent 1.5px);
+    background-size: 44px 44px;
+    background-position: -1px -1px;
+  }
+  .gingham {
+    background-color: var(--color-paper);
+    background-image:
+      linear-gradient(90deg, rgb(235 201 196 / 0.55) 50%, transparent 50%),
+      linear-gradient(rgb(235 201 196 / 0.55) 50%, transparent 50%);
+    background-size: 22px 22px;
+  }
+  .gingham-olive {
+    background-color: var(--color-paper);
+    background-image:
+      linear-gradient(90deg, rgb(137 150 76 / 0.22) 50%, transparent 50%),
+      linear-gradient(rgb(137 150 76 / 0.22) 50%, transparent 50%);
+    background-size: 18px 18px;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    font-family: var(--font-display); font-weight: 600; font-size: 1rem;
+    padding: 0.8rem 1.4rem; border-radius: 999px;
+    border: 2px solid var(--color-cocoa);
+    transition: transform 0.25s var(--ease-spring), box-shadow 0.2s, background 0.2s;
+    box-shadow: 0 4px 0 var(--color-cocoa);
+    cursor: pointer; white-space: nowrap; text-decoration: none;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--color-cocoa); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--color-cocoa); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: 0 4px 0 var(--color-cocoa); }
+  .btn-primary { background: var(--color-terracotta); color: var(--color-paper); }
+  .btn-secondary { background: var(--color-paper); color: var(--color-cocoa); }
+  .btn-olive { background: var(--color-olive); color: var(--color-paper); }
+  .btn-sm { padding: 0.45rem 0.9rem; font-size: 0.875rem; box-shadow: 0 3px 0 var(--color-cocoa); }
+
+  /* Oval grocery labels from the reference ("CHILI PEPPAH", "GINGER") */
+  .oval-label {
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; font-size: 0.75rem; line-height: 1.1;
+    padding: 0.45rem 1rem; border-radius: 999px;
+    color: var(--color-paper);
+    box-shadow: inset 0 0 0 2px rgb(255 253 247 / 0.55), inset 0 0 0 4px currentColor, 0 4px 10px -4px rgb(101 70 53 / 0.5);
+  }
+
+  .hand { font-family: var(--font-hand); }
+  .eyebrow {
+    font-family: var(--font-display); font-weight: 600; font-size: 0.78rem;
+    letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-olive-deep);
+  }
+  .card {
+    background: var(--color-paper);
+    border: 2px solid var(--color-cocoa);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow-card);
+  }
+  .field {
+    width: 100%; background: var(--color-paper);
+    border: 2px solid var(--color-cocoa-soft); border-radius: 0.9rem;
+    padding: 0.7rem 0.9rem; color: var(--color-cocoa); font-size: 1rem;
+  }
+  .field:focus { outline: none; border-color: var(--color-terracotta); box-shadow: 0 0 0 4px rgb(182 93 61 / 0.18); }
+  .sticker-img { filter: drop-shadow(0 6px 8px rgb(101 70 53 / 0.28)); }
+
+  .prose-cozy { font-size: 1.075rem; line-height: 1.75; color: var(--color-cocoa); }
+  .prose-cozy h2 { font-size: 1.7rem; margin: 2.2rem 0 0.8rem; }
+  .prose-cozy h3 { font-size: 1.3rem; margin: 1.8rem 0 0.6rem; }
+  .prose-cozy p { margin: 1rem 0; }
+  .prose-cozy ul, .prose-cozy ol { margin: 1rem 0; padding-left: 1.4rem; }
+  .prose-cozy ul { list-style: disc; }
+  .prose-cozy ol { list-style: decimal; }
+  .prose-cozy li { margin: 0.35rem 0; }
+  .prose-cozy a { color: var(--color-terracotta-ink); text-decoration: underline wavy; text-underline-offset: 4px; }
+  .prose-cozy blockquote { border-left: 4px solid var(--color-butter); padding: 0.2rem 0 0.2rem 1rem; font-family: var(--font-hand); font-size: 1.5rem; }
+  .prose-cozy code { font-family: var(--font-mono); background: var(--color-vanilla-deep); padding: 0.1rem 0.35rem; border-radius: 0.35rem; font-size: 0.9em; }
+}
+
+@keyframes float-y { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-10px) rotate(var(--r, 0deg)); } }
+.float { animation: float-y 6s ease-in-out infinite; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white !important; }
+}

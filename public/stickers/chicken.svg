@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+<defs>
+<filter id="die" x="-20%" y="-20%" width="140%" height="140%">
+<feMorphology in="SourceAlpha" operator="dilate" radius="7" result="d"/>
+<feFlood flood-color="#FFFFFF"/><feComposite in2="d" operator="in" result="w"/>
+<feMorphology in="SourceAlpha" operator="dilate" radius="8" result="d2"/>
+<feFlood flood-color="#E9DFC6"/><feComposite in2="d2" operator="in" result="rim"/>
+<feMerge><feMergeNode in="rim"/><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+
+</defs>
+<g filter="url(#die)" stroke="#654635" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+
+<rect x="30" y="58" width="180" height="130" rx="20" fill="#FFFDF7"/>
+<rect x="44" y="72" width="152" height="102" rx="12" fill="#FAF3DC" stroke-width="2.5"/>
+
+<g transform="rotate(-25 95 120)">
+<rect x="90" y="134" width="10" height="34" rx="4" fill="#FFFDF7"/>
+<circle cx="88" cy="170" r="7" fill="#FFFDF7"/><circle cx="102" cy="170" r="7" fill="#FFFDF7"/>
+<path d="M95 82 c26 0 34 30 20 46 c-8 10 -14 12 -20 12 c-6 0 -12 -2 -20 -12 c-14 -16 -6 -46 20 -46z" fill="#D98B4A"/>
+<path d="M85 96 c4 -6 10 -8 16 -6" fill="none" stroke="#F3C38A" stroke-width="5"/>
+</g>
+<g transform="rotate(20 148 128)">
+<rect x="143" y="142" width="10" height="34" rx="4" fill="#FFFDF7"/>
+<circle cx="141" cy="178" r="7" fill="#FFFDF7"/><circle cx="155" cy="178" r="7" fill="#FFFDF7"/>
+<path d="M148 90 c26 0 34 30 20 46 c-8 10 -14 12 -20 12 c-6 0 -12 -2 -20 -12 c-14 -16 -6 -46 20 -46z" fill="#D98B4A"/>
+<path d="M138 104 c4 -6 10 -8 16 -6" fill="none" stroke="#F3C38A" stroke-width="5"/>
+</g>
+<path d="M56 84 L90 76" fill="none" stroke="#FFFFFF" stroke-width="5" opacity=".7"/>
+<rect x="150" y="160" width="34" height="18" rx="2" fill="#FFFFFF" stroke-width="2.5"/><rect x="153" y="163" width="2" height="12" fill="#654635" stroke="none"/><rect x="156.4" y="163" width="1" height="12" fill="#654635" stroke="none"/><rect x="158.8" y="163" width="3" height="12" fill="#654635" stroke="none"/><rect x="163.20000000000002" y="163" width="1" height="12" fill="#654635" stroke="none"/><rect x="165.60000000000002" y="163" width="2" height="12" fill="#654635" stroke="none"/><rect x="169.00000000000003" y="163" width="2" height="12" fill="#654635" stroke="none"/><rect x="172.40000000000003" y="163" width="1" height="12" fill="#654635" stroke="none"/><rect x="174.80000000000004" y="163" width="3" height="12" fill="#654635" stroke="none"/><rect x="179.20000000000005" y="163" width="1" height="12" fill="#654635" stroke="none"/>
+<g transform="rotate(-10 62 168)"><ellipse cx="62" cy="168" rx="31" ry="13" fill="#EBCB76" stroke-width="3"/><text x="62" y="172.5" text-anchor="middle" font-size="12" fill="#654635" stroke="none" font-family="'Fredoka','Arial Rounded MT Bold','Trebuchet MS',sans-serif" font-weight="700">FRESH</text></g>
+
+</g>
+</svg>

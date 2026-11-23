@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+<defs>
+<filter id="die" x="-20%" y="-20%" width="140%" height="140%">
+<feMorphology in="SourceAlpha" operator="dilate" radius="7" result="d"/>
+<feFlood flood-color="#FFFFFF"/><feComposite in2="d" operator="in" result="w"/>
+<feMorphology in="SourceAlpha" operator="dilate" radius="8" result="d2"/>
+<feFlood flood-color="#E9DFC6"/><feComposite in2="d2" operator="in" result="rim"/>
+<feMerge><feMergeNode in="rim"/><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+<pattern id="gingham" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#FFFFFF"/><rect width="8" height="16" fill="#8FB6D9" opacity=".7"/><rect width="16" height="8" fill="#8FB6D9" opacity=".7"/></pattern>
+</defs>
+<g filter="url(#die)" stroke="#654635" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+
+<g transform="rotate(-8 120 120)">
+<rect x="34" y="70" width="160" height="104" rx="10" fill="url(#gingham)"/>
+<rect x="56" y="84" width="116" height="76" rx="10" fill="#FFFDF7" stroke-width="3"/>
+<g transform="rotate(-8 88 92)"><ellipse cx="88" cy="94" rx="28" ry="12" fill="#D9483B" stroke-width="3"/><text x="88" y="98.5" text-anchor="middle" font-size="12" fill="#FFFDF7" stroke="none" font-family="'Fredoka','Arial Rounded MT Bold','Trebuchet MS',sans-serif" font-weight="700">FRESH</text></g>
+<text x="112" y="134" text-anchor="middle" font-size="26" fill="#4F7FB0" stroke="none" font-family="'Fredoka','Arial Rounded MT Bold','Trebuchet MS',sans-serif" font-weight="700">BUTTER</text>
+<text x="112" y="152" text-anchor="middle" font-size="12" fill="#B65D3D" stroke="none" font-family="'Fredoka','Arial Rounded MT Bold','Trebuchet MS',sans-serif" font-weight="700" letter-spacing="2">SALTED</text>
+</g>
+<path d="M138 150 l44 -12 l18 18 l-44 14 z" fill="#FBE38A"/>
+<path d="M138 150 l18 20 v20 l-18 -20 z" fill="#EBCB76"/>
+<path d="M156 170 l44 -14 v20 l-44 14 z" fill="#F2CF62"/>
+<g transform="rotate(10 186 62)"><ellipse cx="186" cy="62" rx="22.200000000000003" ry="13" fill="#FFFDF7" stroke-width="3"/><text x="186" y="66.5" text-anchor="middle" font-size="12" fill="#654635" stroke="none" font-family="'Fredoka','Arial Rounded MT Bold','Trebuchet MS',sans-serif" font-weight="700">YUM</text></g>
+
+</g>
+</svg>

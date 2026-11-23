@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1170 2532" width="1170" height="2532">
+<defs><pattern id="g" width="90" height="90" patternUnits="userSpaceOnUse"><rect width="90" height="90" fill="#FAF3DC"/><path d="M90 0V90H0" fill="none" stroke="#ECE0BB" stroke-width="4"/></pattern></defs>
+<rect width="1170" height="2532" fill="url(#g)"/>
+<ellipse cx="585" cy="1500" rx="380" ry="420" fill="none" stroke="#89964C" stroke-width="34"/>
+<ellipse cx="585" cy="1500" rx="300" ry="340" fill="none" stroke="#89964C" stroke-width="14" stroke-dasharray="40 30"/>
+<g transform="rotate(-8 360 1100)"><ellipse cx="360" cy="1100" rx="150" ry="62" fill="#B65D3D"/><text x="360" y="1118" text-anchor="middle" font-size="52" fill="#FFFDF7" font-family="'Fredoka','Arial Rounded MT Bold','Trebuchet MS',sans-serif" font-weight="700">GINGER</text></g>
+<g transform="rotate(10 830 1950)"><ellipse cx="830" cy="1950" rx="170" ry="66" fill="#89964C"/><text x="830" y="1968" text-anchor="middle" font-size="48" fill="#FFFDF7" font-family="'Fredoka','Arial Rounded MT Bold','Trebuchet MS',sans-serif" font-weight="700">GREEN ONION</text></g>
+</svg>
