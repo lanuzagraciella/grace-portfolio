@@ -5,6 +5,7 @@ import { CartProvider } from "@/components/cart/CartContext";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { site } from "@/content/site";
+import { SiteChrome } from "@/components/SiteChrome";
 
 const fredoka = Fredoka({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-fredoka" });
 const nunito = Nunito({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--font-nunito" });
@@ -27,9 +28,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <CartProvider>
-          <Header />
+          <SiteChrome><Header /></SiteChrome>
           <main id="main">{children}</main>
-          <Footer />
+          <SiteChrome><Footer /></SiteChrome>
         </CartProvider>
       </body>
     </html>

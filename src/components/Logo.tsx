@@ -5,7 +5,7 @@ export function Logo({ small = false }: { small?: boolean }) {
   return (
     <span className="flex flex-col items-center leading-none">
       <span
-        className={`font-display font-bold uppercase tracking-[0.14em] text-terracotta ${small ? "text-xl" : "text-[26px] sm:text-[34px]"}`}
+        className={`whitespace-nowrap font-display font-bold uppercase tracking-[0.1em] text-terracotta sm:tracking-[0.14em] ${small ? "text-xl" : "text-[22px] sm:text-[34px]"}`}
         style={{ textShadow: "0 2px 0 rgb(101 70 53 / 0.18)" }}
       >
         {site.name}
