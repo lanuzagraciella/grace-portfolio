@@ -6,12 +6,12 @@ import { useEffect } from "react";
 import { catalog, getProduct } from "@/lib/catalog";
 import { useCart } from "../cart/CartContext";
 import { CloseIcon } from "../ui/Icons";
-import { BasketArt } from "./BasketArt";
+import { BASKET_ASPECT, BasketArt } from "./BasketArt";
 
 /** Hand-placed landing spots (centre %, tilt) across the tall basket floor. */
 const SLOTS: [number, number, number][] = [
-  [62, 30, 12], [38, 40, -14], [60, 56, -6], [36, 70, 9], [62, 78, 14], [40, 22, 6],
-  [50, 46, -18], [44, 84, -8], [68, 42, 7], [32, 54, 15], [58, 18, -10], [52, 68, 4],
+  [60, 32, 12], [40, 42, -14], [60, 56, -6], [38, 68, 9], [60, 74, 14], [42, 26, 6],
+  [50, 46, -18], [46, 80, -8], [64, 44, 7], [36, 54, 15], [56, 22, -10], [52, 66, 4],
 ];
 const slot = (i: number): [number, number, number] => {
   const [x, y, r] = SLOTS[i % SLOTS.length];
@@ -21,10 +21,10 @@ const slot = (i: number): [number, number, number] => {
 
 /** Oval product labels around the rim, like "CHILI PEPPAH" / "GINGER" in the reference. */
 const LABEL_SPOTS = [
-  { style: { left: "-6%", top: "30%" }, rot: -8 },
-  { style: { right: "-7%", top: "15%" }, rot: 7 },
-  { style: { left: "-8%", top: "72%" }, rot: 5 },
-  { style: { right: "-8%", top: "68%" }, rot: -6 },
+  { style: { left: "-4%", top: "30%" }, rot: -8 },
+  { style: { right: "-3%", top: "14%" }, rot: 7 },
+  { style: { left: "-5%", top: "70%" }, rot: 5 },
+  { style: { right: "-4%", top: "64%" }, rot: -6 },
 ];
 const AISLE_LABEL: Record<string, string> = {
   butter: "bg-butter text-cocoa",
@@ -51,7 +51,7 @@ export function Basket({ droppable = true, compact = false }: { droppable?: bool
     <motion.div
       ref={setNodeRef}
       animate={bounce}
-      className={`relative aspect-[400/540] ${compact ? "mx-auto w-[min(78vw,320px)]" : "h-full max-h-full max-w-full"}`}
+      className={`relative ${BASKET_ASPECT} ${compact ? "mx-auto w-[min(78vw,320px)]" : "h-full max-h-full max-w-full"}`}
       data-over={isOver || undefined}
     >
       <motion.div className="h-full w-full" animate={{ scale: isOver ? 1.025 : 1 }} transition={{ type: "spring", stiffness: 300, damping: 20 }}>
@@ -68,8 +68,8 @@ export function Basket({ droppable = true, compact = false }: { droppable?: bool
             return (
               <motion.li
                 key={l.id}
-                className="group absolute w-[42%]"
-                style={{ left: `${x - 21}%`, top: `${y - 15.5}%`, zIndex: 10 + i }}
+                className="group absolute w-[40%]"
+                style={{ left: `${x - 20}%`, top: `${y - 15}%`, zIndex: 10 + i }}
                 initial={reduce ? false : isNew ? { y: -180, scale: 1.3, opacity: 0, rotate: r - 25 } : { opacity: 0, scale: 0.85 }}
                 animate={{ y: 0, scale: 1, opacity: 1, rotate: r }}
                 exit={reduce ? { opacity: 0 } : { scale: 0.5, opacity: 0, y: -40, rotate: r + 30, transition: { duration: 0.25 } }}
@@ -95,7 +95,7 @@ export function Basket({ droppable = true, compact = false }: { droppable?: bool
 
       {ready && lines.length === 0 && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <p className="hand -rotate-3 px-12 text-center text-[28px] leading-tight text-olive-deep">
+          <p className="hand -rotate-3 rounded-3xl bg-paper/90 px-6 py-3 text-center text-[28px] leading-tight text-olive-deep shadow-sm">
             {droppable ? "drag goodies in here" : "your basket is empty"}
             <span className="block text-xl text-cocoa-soft">{droppable ? "(or tap “add”)" : "pop back to the shelves!"}</span>
           </p>

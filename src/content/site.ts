@@ -6,6 +6,9 @@ export const site = {
   name: "Grace Lanuza",
   shortName: "Grace",
   shopName: "the little digital grocery",
+  /** Your basket artwork for the Digital Grocery, e.g. "/images/basket.png".
+   *  Leave empty to use the drawn SVG version. */
+  basketImage: "",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   description:
     "A little corner of the internet, made with love — playful digital stickers, Notion templates, cozy widgets and freebies by Grace Lanuza.",
