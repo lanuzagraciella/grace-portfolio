@@ -22,7 +22,10 @@ export interface PaymentProvider {
 export function getProvider(): PaymentProvider | null {
   const id = process.env.COMMERCE_PROVIDER?.trim();
   if (id === "sandbox") {
-    return process.env.NODE_ENV === "production" ? null : sandboxProvider;
+    if (process.env.NODE_ENV !== "production") return sandboxProvider;
+    // Hosted preview links may opt in to test checkout. The live site never can.
+    const preview = process.env.VERCEL_ENV === "preview" && process.env.ALLOW_TEST_CHECKOUT === "1";
+    return preview ? sandboxProvider : null;
   }
   // Real providers (Shopify / Stripe / Lemon Squeezy / Paddle) plug in here
   // once we confirm which one can pay out in your country.

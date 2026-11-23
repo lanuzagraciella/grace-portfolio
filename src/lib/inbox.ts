@@ -4,8 +4,10 @@ import path from "node:path";
 
 /** Development fallback: append submissions to .data/<name>.jsonl. */
 export async function appendLocal(name: string, record: unknown) {
-  if (process.env.NODE_ENV === "production") throw new Error("local_inbox_disabled_in_production");
-  const dir = path.join(process.cwd(), ".data");
+  const preview = process.env.VERCEL_ENV === "preview";
+  if (process.env.NODE_ENV === "production" && !preview) throw new Error("local_inbox_disabled_in_production");
+  // Preview links: write to the function's temp folder (test submissions only, not kept).
+  const dir = preview ? "/tmp/.data" : path.join(process.cwd(), ".data");
   await fs.mkdir(dir, { recursive: true });
   await fs.appendFile(path.join(dir, `${name}.jsonl`), JSON.stringify(record) + "\n");
 }

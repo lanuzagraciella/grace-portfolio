@@ -6,14 +6,19 @@ export function SandboxPay({ refId, status }: { refId: string; status: string })
   const [busy, setBusy] = useState(false);
   async function pay(outcome: "approve" | "decline") {
     setBusy(true);
-    await fetch("/api/sandbox/pay", {
+    const r = await fetch("/api/sandbox/pay", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ref: refId, outcome }),
     });
+    const data = await r.json().catch(() => ({}));
+    const next: string = data.ref ?? refId;
+    try {
+      if (localStorage.getItem("grace-pending-order") === refId) localStorage.setItem("grace-pending-order", next);
+    } catch { /* ignore */ }
     // Like a real provider, we return to the order page, which then asks the
     // server whether the payment was actually confirmed.
-    window.location.assign(`/order/${refId}`);
+    window.location.assign(`/order/${encodeURIComponent(next)}`);
   }
   if (status !== "pending") {
     return <a className="btn btn-secondary w-full" href={`/order/${refId}`}>View this order</a>;

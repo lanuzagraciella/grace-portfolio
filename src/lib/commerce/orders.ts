@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { PricedBasket, PricedLine } from "../pricing";
+import { tokenCreateOrder, tokenGetOrder, tokenSetStatus } from "./tokenOrders";
 
 export type OrderStatus = "pending" | "paid" | "failed";
 
@@ -63,7 +64,7 @@ function mutate<T>(fn: (orders: Order[]) => T | Promise<T>): Promise<T> {
   return run;
 }
 
-export function createOrder(basket: PricedBasket, provider: string): Promise<Order> {
+function fileCreateOrder(basket: PricedBasket, provider: string): Promise<Order> {
   return mutate((orders) => {
     const order: Order = {
       ref: randomBytes(18).toString("base64url"),
@@ -83,7 +84,7 @@ export function createOrder(basket: PricedBasket, provider: string): Promise<Ord
   });
 }
 
-export async function getOrder(ref: string): Promise<Order | undefined> {
+async function fileGetOrder(ref: string): Promise<Order | undefined> {
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(ref)) return undefined;
   return (await readAll()).find((o) => o.ref === ref);
 }
@@ -93,7 +94,7 @@ export async function getOrder(ref: string): Promise<Order | undefined> {
  * verification). Idempotent: a second "paid" event for the same order is
  * a no-op, so fulfilment can never run twice.
  */
-export function markPaid(
+function fileMarkPaid(
   ref: string,
   info: { providerRef?: string; amountCents: number; currency: string; paymentSummary?: Order["paymentSummary"]; email?: string },
 ): Promise<{ order?: Order; changed: boolean; error?: string }> {
@@ -115,7 +116,7 @@ export function markPaid(
   });
 }
 
-export function markFailed(ref: string): Promise<Order | undefined> {
+function fileMarkFailed(ref: string): Promise<Order | undefined> {
   return mutate((orders) => {
     const order = orders.find((o) => o.ref === ref);
     if (order && order.status === "pending") {
@@ -124,6 +125,32 @@ export function markFailed(ref: string): Promise<Order | undefined> {
     }
     return order;
   });
+}
+
+/* ---------------------------------------------------------------------
+   Store selection. Hosted previews (Vercel) can't share a local file
+   between serverless functions, so they use signed self-contained test
+   orders instead. Changing an order's status there returns a NEW ref.
+---------------------------------------------------------------------- */
+export const usesTokenOrders = () => Boolean(process.env.VERCEL);
+
+export async function createOrder(basket: PricedBasket, provider: string): Promise<Order> {
+  return usesTokenOrders() ? tokenCreateOrder(basket, provider) : fileCreateOrder(basket, provider);
+}
+export async function getOrder(ref: string): Promise<Order | undefined> {
+  return usesTokenOrders() ? tokenGetOrder(ref) : fileGetOrder(ref);
+}
+export async function markPaid(...args: Parameters<typeof fileMarkPaid>): ReturnType<typeof fileMarkPaid> {
+  if (!usesTokenOrders()) return fileMarkPaid(...args);
+  const [ref, info] = args;
+  const cur = tokenGetOrder(ref);
+  if (!cur) return { changed: false, error: "not_found" };
+  if (cur.status === "paid") return { order: cur, changed: false };
+  if (info.amountCents !== cur.totalCents || info.currency !== cur.currency) return { order: cur, changed: false, error: "amount_mismatch" };
+  return { order: tokenSetStatus(ref, "paid"), changed: true };
+}
+export async function markFailed(ref: string): Promise<Order | undefined> {
+  return usesTokenOrders() ? tokenSetStatus(ref, "failed") : fileMarkFailed(ref);
 }
 
 export const orderNumber = (n: number) => `#${String(n).padStart(6, "0")}`;
