@@ -13,6 +13,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ ref: st
       ref: order.ref,
       number: orderNumber(order.number),
       status: order.status,
+      test: order.provider === "sandbox",
       createdAt: order.createdAt,
       paidAt: order.paidAt,
       paymentSummary: order.paymentSummary,

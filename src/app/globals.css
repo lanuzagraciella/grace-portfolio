@@ -156,6 +156,22 @@
   .prose-cozy code { font-family: var(--font-mono); background: var(--color-vanilla-deep); padding: 0.1rem 0.35rem; border-radius: 0.35rem; font-size: 0.9em; }
 }
 
+/* Digital Grocery: the basket panel owns the right side of the page, top to
+   bottom, like the reference — header and footer share the left column. */
+:root { --grocery-panel: clamp(380px, 37vw, 720px); }
+@media (min-width: 1024px) {
+  body:has(#grocery-panel) > header,
+  body:has(#grocery-panel) footer { margin-right: var(--grocery-panel); }
+  body:has(#grocery-panel) footer { margin-top: 0; }
+}
+.grid-paper-lg {
+  background-color: var(--color-vanilla);
+  background-image:
+    linear-gradient(var(--color-grid) 2px, transparent 2px),
+    linear-gradient(90deg, var(--color-grid) 2px, transparent 2px);
+  background-size: 64px 64px;
+}
+
 @keyframes float-y { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-10px) rotate(var(--r, 0deg)); } }
 .float { animation: float-y 6s ease-in-out infinite; }
 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }

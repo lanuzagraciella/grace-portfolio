@@ -13,6 +13,7 @@ import { useCart } from "../cart/CartContext";
 import { BasketIcon, CloseIcon, SearchIcon } from "../ui/Icons";
 import { Basket } from "./Basket";
 import { MiniReceipt } from "./MiniReceipt";
+import { BasketTicket } from "./BasketTicket";
 import { ProductModal } from "./ProductModal";
 import { Shelf } from "./ShelfRow";
 
@@ -76,9 +77,9 @@ export function GroceryStore() {
   return (
     <DndContext id="grocery-dnd" sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
       <p className="sr-only" aria-live="polite">{announce}</p>
-      <div className="mx-auto grid max-w-[1400px] lg:grid-cols-[minmax(0,1fr)_460px]">
+      <div className="lg:mr-[var(--grocery-panel)]">
         {/* ---------------- shelves ---------------- */}
-        <section aria-labelledby="shelves-title" className="bg-paper px-4 pb-28 pt-8 sm:px-8 lg:pb-16">
+        <section aria-labelledby="shelves-title" className="min-h-dvh bg-paper px-4 pb-28 pt-8 sm:px-8 lg:pb-16 xl:px-12">
           <div className="mb-6 flex flex-col gap-4">
             <div>
               <p className="eyebrow">Aisle-by-aisle digital stickers</p>
@@ -128,12 +129,12 @@ export function GroceryStore() {
           )}
         </section>
 
-        {/* ---------------- basket (desktop) ---------------- */}
-        <aside aria-label="Your basket" className="grid-paper relative hidden border-l-2 border-cocoa/15 lg:block">
-          <div className="sticky top-0 flex max-h-dvh flex-col items-center gap-6 overflow-y-auto px-6 py-8">
+        {/* ---------------- basket (desktop): fills the whole right side ---------------- */}
+        <aside id="grocery-panel" aria-label="Your basket" className="grid-paper-lg fixed inset-y-0 right-0 z-30 hidden w-[var(--grocery-panel)] flex-col border-l-2 border-cocoa/15 lg:flex">
+          <div className="flex min-h-0 flex-1 items-center justify-center px-[6%] pb-2 pt-6">
             <Basket />
-            <MiniReceipt />
           </div>
+          <div className="px-8 pb-5"><BasketTicket /></div>
         </aside>
       </div>
 

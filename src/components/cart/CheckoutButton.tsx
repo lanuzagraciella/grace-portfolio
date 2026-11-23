@@ -24,6 +24,7 @@ export function CheckoutButton({ full = true }: { full?: boolean }) {
       if (r.status === 503) return setState("closed");
       const data = await r.json();
       if (!r.ok || !data.redirectUrl) return setState("error");
+      try { localStorage.setItem("grace-pending-order", data.ref); } catch { /* ignore */ }
       window.location.assign(data.redirectUrl);
     } catch {
       setState("error");
