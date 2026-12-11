@@ -175,7 +175,18 @@
     });
     var subtotal = order ? order.subtotal : Cart.subtotal();
     var ship = order ? order.shipping : selectedMethod();
-    var total = Math.round((subtotal + ship.price) * 100) / 100;
+    // A placed order shows the discount the server applied; before that, the live estimate.
+    var discount = order ? order.discount : (Cart.discount() ? { code: Cart.promo().code, amount: Cart.discount() } : null);
+    var off = discount ? discount.amount : 0;
+    var total = order ? order.total : Math.round((subtotal - off + ship.price) * 100) / 100;
+
+    $("sum-discount-row").hidden = !off;
+    if (off) {
+      $("sum-discount-code").textContent = "(" + discount.code + ")";
+      $("sum-discount").textContent = "−" + Cart.formatExact(off);
+    }
+    // The code can't be changed once the order is placed.
+    $("summary-promo").hidden = !!order;
 
     var list = $("summary-list");
     list.replaceChildren.apply(list, lines.map(function (l) {
@@ -263,7 +274,9 @@
     Auth.api("POST", "/api/orders", {
       items: lines.map(function (l) { return { product_id: l.id, qty: l.qty }; }),
       shipTo: state.shipping,
-      shippingMethod: selectedMethod().id
+      shippingMethod: selectedMethod().id,
+      // Only send a code that currently gives a discount; the server checks it again.
+      discountCode: Cart.discount() ? Cart.promo().code : undefined
     }).then(function (r) {
       btn.disabled = false;
       btn.textContent = "Place order";
@@ -278,6 +291,15 @@
         return;
       }
       if (r.status === 401) { Auth.me(true).then(renderAccountGate); return; }
+      if (r.data.fields && r.data.fields.promo) {
+        // The code stopped working (for example an admin turned it off). Take it off, show the
+        // new total, and let the shopper decide: nothing is charged at a price they haven't seen.
+        Cart.removePromo(r.data.fields.promo);
+        err.textContent = r.data.fields.promo + " We've removed it from your order. Check the new total, then place your order again.";
+        err.hidden = false;
+        err.scrollIntoView({ block: "center" });
+        return;
+      }
       err.textContent = r.data.error || "We couldn't place your order. Please try again.";
       if (r.data.fields) err.textContent += " (" + Object.keys(r.data.fields).join(", ") + ")";
       err.hidden = false;
@@ -291,6 +313,8 @@
     return {
       lines: o.items.map(function (i) { return { title: i.title, image: i.image, qty: i.qty, lineTotal: i.line_total }; }),
       subtotal: o.subtotal,
+      discount: o.discount,
+      total: o.total,
       shipping: o.shipping
     };
   }
@@ -381,6 +405,8 @@
     renderSummary();
     if (!steps.review.hidden) renderReview();
   });
+
+  Cart.mountPromo($("summary-promo"));
 
   // Summary: open on desktop, collapsible on small screens
   var mq = window.matchMedia("(min-width: 64rem)");

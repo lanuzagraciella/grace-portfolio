@@ -1,11 +1,12 @@
 // Orders. Two rules hold everywhere in this file:
-//  1. Prices, shipping and totals are computed here from the products table. The client
-//     only sends product IDs, quantities and an address, never amounts.
+//  1. Prices, shipping, discounts and totals are computed here from the database. The client
+//     only sends product IDs, quantities, an address and an optional promo code, never amounts.
 //  2. Every read is scoped by the signed-in user's id (WHERE user_id = ?). There is no
 //     function that fetches an order by id alone.
 const crypto = require("crypto");
 const { transaction } = require("./db");
 const { EMAIL_RE, normalizeEmail } = require("./auth");
+const discounts = require("./discounts");
 
 const FREE_SHIPPING_CENTS = 15000;
 const SHIPPING = {
@@ -93,7 +94,21 @@ function createOrder(db, user, body) {
       lines.push({ product_id: id, title: p.title, image: p.image, unit_price_cents: p.price_cents, qty, line_total_cents: p.price_cents * qty });
     }
     const subtotal = lines.reduce((n, l) => n + l.line_total_cents, 0);
+    // Free standard shipping is based on the product subtotal before any promo code.
     const shippingCents = SHIPPING[method].cents(subtotal);
+
+    // Promo code: checked again here, inside the transaction, so a code an admin has just
+    // turned off can't be used. Any problem stops the order rather than charging more silently.
+    let discount = { code: null, cents: 0 };
+    if (body.discountCode != null && String(body.discountCode).trim() !== "") {
+      try {
+        discount = discounts.resolve(db, body.discountCode, subtotal);
+      } catch (err) {
+        if (!(err instanceof discounts.DiscountError)) throw err;
+        throw new OrderError(409, err.message, { promo: err.message, promo_reason: err.reason });
+      }
+    }
+    const totalCents = subtotal - discount.cents + shippingCents;
 
     const order = {
       id: crypto.randomUUID(),
@@ -105,8 +120,9 @@ function createOrder(db, user, body) {
     const insert = db.prepare(`
       INSERT INTO orders (id, user_id, order_number, tracking_number, status, email, phone,
         ship_first_name, ship_last_name, ship_address1, ship_address2, ship_city, ship_region,
-        ship_postal_code, ship_country, shipping_method, shipping_cents, subtotal_cents, total_cents, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+        ship_postal_code, ship_country, shipping_method, shipping_cents, subtotal_cents, discount_code, discount_cents,
+        total_cents, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
     // Order and tracking numbers are random; retry in the (very unlikely) event of a collision.
     for (let attempt = 0; ; attempt++) {
       order.order_number = newOrderNumber();
@@ -114,7 +130,8 @@ function createOrder(db, user, body) {
       try {
         insert.run(order.id, user.id, order.order_number, order.tracking_number, order.status, ship.email, ship.phone || null,
           ship.firstName, ship.lastName, ship.address1, ship.address2 || null, ship.city, ship.region || null,
-          ship.postalCode || null, ship.country, method, shippingCents, subtotal, subtotal + shippingCents, order.created_at);
+          ship.postalCode || null, ship.country, method, shippingCents, subtotal, discount.code, discount.cents,
+          totalCents, order.created_at);
         break;
       } catch (err) {
         if (!/UNIQUE/.test(err.message) || attempt >= 4) throw err;
@@ -155,6 +172,7 @@ function shape(row, items) {
     },
     shipping: { method: row.shipping_method, label: SHIPPING[row.shipping_method].label, detail: SHIPPING[row.shipping_method].detail, price: row.shipping_cents / 100 },
     subtotal: row.subtotal_cents / 100,
+    discount: row.discount_code ? { code: row.discount_code, amount: (row.discount_cents || 0) / 100 } : null,
     total: row.total_cents / 100,
     items: items.map((i) => ({
       product_id: i.product_id, title: i.title, image: i.image,

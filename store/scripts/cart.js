@@ -2,6 +2,7 @@
 // Exposes window.Cart for catalog.js and checkout.js. Requires PRODUCTS (data/products.js).
 (function () {
   var STORAGE_KEY = "atelier.cart.v1";
+  var PROMO_KEY = "atelier.promo.v1"; // the applied promo code and its rule, so totals can update instantly
   var FREE_SHIPPING_THRESHOLD = 150;
   // Whole prices show as "$48"; anything with cents always shows both digits ("$34.50", never "$34.5").
   var whole = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
@@ -51,6 +52,7 @@
   // Keep tabs in sync
   window.addEventListener("storage", function (e) {
     if (e.key === STORAGE_KEY) { items = sanitize(read()); listeners.forEach(function (fn) { fn(); }); }
+    if (e.key === PROMO_KEY) { promo = readPromo(); promoError = ""; listeners.forEach(function (fn) { fn(); }); }
   });
 
   function qtyOf(id) {
@@ -73,6 +75,31 @@
     count: function () { return items.reduce(function (n, it) { return n + it.qty; }, 0); },
     subtotal: function () { return round(Cart.lines().reduce(function (n, l) { return n + l.lineTotal; }, 0)); },
     qtyOf: qtyOf,
+
+    // ---- Promo code ----
+    // The rule comes from the server; the amount is recalculated here as the bag changes, using the
+    // same maths as the server. The server works it out again when the order is placed.
+    promo: function () { return promo; },
+    discount: function () { return discountFor(promo, Cart.subtotal()); },
+    // How much more the shopper needs to spend before the code's minimum is met (0 when it is).
+    promoShortfall: function () { return promo && promo.min_subtotal > Cart.subtotal() ? round(promo.min_subtotal - Cart.subtotal()) : 0; },
+    totalBeforeShipping: function () { return round(Cart.subtotal() - Cart.discount()); },
+    promoError: function () { return promoError; },
+    applyPromo: function (code) {
+      code = String(code || "").trim();
+      if (!code) { setPromo(promo, "Enter a promo code."); return Promise.resolve({ ok: false }); }
+      if (location.protocol === "file:") {
+        setPromo(promo, "Promo codes need the store server. Start it with npm start, then reload.");
+        return Promise.resolve({ ok: false });
+      }
+      return checkCode(code).then(function (r) {
+        if (r.ok) { setPromo(r.rule, ""); announce(r.rule.code + " applied: " + r.rule.label + "."); }
+        else setPromo(promo, r.error);
+        return r;
+      });
+    },
+    removePromo: function (error) { setPromo(null, error || ""); },
+    clearPromoError: function () { if (promoError) setPromo(promo, ""); },
 
     shippingOptions: function () {
       var free = Cart.subtotal() >= FREE_SHIPPING_THRESHOLD;
@@ -101,13 +128,59 @@
       commit(items.map(function (it) { return it.id === id ? { id: id, qty: qty } : it; }));
     },
     remove: function (id) { commit(items.filter(function (it) { return it.id !== id; })); },
-    clear: function () { commit([]); },
+    clear: function () { promo = null; promoError = ""; writePromo(); commit([]); },
     subscribe: function (fn) { listeners.push(fn); },
 
     open: function (trigger) { openBag(trigger); }
   };
   function round(n) { return Math.round(n * 100) / 100; }
   window.Cart = Cart;
+
+  // ---- Promo state ---------------------------------------------------------------
+  var promo = readPromo();
+  var promoError = "";
+  function readPromo() {
+    try {
+      var p = JSON.parse(localStorage.getItem(PROMO_KEY));
+      return p && typeof p.code === "string" && (p.kind === "percent" || p.kind === "fixed") ? p : null;
+    } catch (e) { return null; }
+  }
+  function writePromo() {
+    try { if (promo) localStorage.setItem(PROMO_KEY, JSON.stringify(promo)); else localStorage.removeItem(PROMO_KEY); } catch (e) {}
+  }
+  function setPromo(next, error) {
+    promo = next;
+    promoError = error || "";
+    writePromo();
+    listeners.forEach(function (fn) { fn(); });
+  }
+  // Same rules as discounts.amountFor() on the server, in cents to avoid rounding drift.
+  function discountFor(rule, subtotal) {
+    if (!rule) return 0;
+    var sub = Math.round(subtotal * 100);
+    if (sub < Math.round((rule.min_subtotal || 0) * 100)) return 0;
+    var off = rule.kind === "percent" ? Math.round(sub * rule.percent_off / 100) : Math.min(Math.round(rule.amount_off * 100), sub);
+    return off / 100;
+  }
+  function checkCode(code) {
+    return fetch("/api/discounts/validate", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: code })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (r.ok && d.discount) return { ok: true, rule: d.discount };
+        return { ok: false, status: r.status, reason: d.reason, error: d.error || "We couldn't check that code. Please try again." };
+      });
+    }, function () { return { ok: false, error: "We couldn't reach the store. Check your connection and try again." }; });
+  }
+  // A saved code may have been turned off since it was applied: check it once per page load.
+  if (promo && location.protocol !== "file:") {
+    checkCode(promo.code).then(function (r) {
+      if (r.ok) { if (JSON.stringify(r.rule) !== JSON.stringify(promo)) setPromo(r.rule, ""); }
+      else if (r.status === 404 || r.status === 422) setPromo(null, r.error + " It was removed from your bag.");
+    });
+  }
 
   // ---- Small DOM helpers -----------------------------------------------------
   function el(tag, cls, text) {
@@ -121,6 +194,77 @@
   announcer.setAttribute("aria-live", "polite");
   document.body.appendChild(announcer);
   function announce(msg) { announcer.textContent = ""; setTimeout(function () { announcer.textContent = msg; }, 30); }
+
+  // ---- Promo code field (used in the bag and on the checkout summary) ----------
+  // Cart.mountPromo(container) renders the field into container and keeps it in step with the cart.
+  var promoFields = 0;
+  Cart.mountPromo = function (container) {
+    var uid = "promo-" + (++promoFields);
+    var wrap = el("div", "promo");
+    wrap.innerHTML =
+      '<form class="promo__form" novalidate>' +
+        '<label class="promo__label" for="' + uid + '">Promo code</label>' +
+        '<div class="promo__row">' +
+          '<input class="promo__input" id="' + uid + '" name="promo" type="text" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="' + uid + '-msg">' +
+          '<button class="btn btn--ghost promo__apply" type="submit">Apply</button>' +
+        '</div>' +
+      '</form>' +
+      '<div class="promo__applied" hidden>' +
+        '<p class="promo__summary"><span class="promo__tag"></span> <span class="promo__label-text muted"></span></p>' +
+        '<button class="link-button promo__remove" type="button">Remove</button>' +
+      '</div>' +
+      '<p class="promo__msg" id="' + uid + '-msg" aria-live="polite"></p>';
+    container.appendChild(wrap);
+
+    var formEl = wrap.querySelector(".promo__form");
+    var input = wrap.querySelector(".promo__input");
+    var apply = wrap.querySelector(".promo__apply");
+    var applied = wrap.querySelector(".promo__applied");
+    var msg = wrap.querySelector(".promo__msg");
+    var busy = false;
+
+    formEl.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (busy) return;
+      busy = true;
+      apply.disabled = true;
+      apply.textContent = "Checking…";
+      Cart.applyPromo(input.value).then(function (r) {
+        busy = false;
+        apply.disabled = false;
+        apply.textContent = "Apply";
+        if (r && r.ok) { input.value = ""; var rm = wrap.querySelector(".promo__remove"); if (rm) rm.focus(); }
+        else input.focus();
+      });
+    });
+    input.addEventListener("input", function () { Cart.clearPromoError(); });
+    wrap.querySelector(".promo__remove").addEventListener("click", function () {
+      var code = Cart.promo() && Cart.promo().code;
+      Cart.removePromo();
+      announce((code || "Promo code") + " removed. Subtotal " + Cart.format(Cart.subtotal()) + ".");
+      input.focus();
+    });
+
+    function render() {
+      var p = Cart.promo();
+      var err = Cart.promoError();
+      formEl.hidden = !!p;
+      applied.hidden = !p;
+      if (p) {
+        wrap.querySelector(".promo__tag").textContent = p.code;
+        wrap.querySelector(".promo__label-text").textContent = p.label;
+      }
+      var shortfall = Cart.promoShortfall();
+      var text = err || (p && shortfall ? "Add " + Cart.formatExact(shortfall) + " more to use this code." : "");
+      msg.textContent = text;
+      msg.classList.toggle("is-error", !!err);
+      msg.hidden = !text;
+      if (err) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
+    }
+    Cart.subscribe(render);
+    render();
+    return wrap;
+  };
 
   // ---- Badge -----------------------------------------------------------------
   function renderBadge(bump) {
@@ -173,7 +317,12 @@
         '<p class="bag__notice" hidden></p>' +
         '<div class="bag__body"><ul class="bag__list" role="list"></ul></div>' +
         '<footer class="bag__foot">' +
-          '<dl class="bag__totals"><div><dt>Subtotal</dt><dd class="bag__subtotal"></dd></div></dl>' +
+          '<div class="bag__promo"></div>' +
+          '<dl class="bag__totals">' +
+            '<div><dt>Subtotal</dt><dd class="bag__subtotal"></dd></div>' +
+            '<div class="bag__discount-row" hidden><dt>Discount <span class="bag__discount-code"></span></dt><dd class="bag__discount"></dd></div>' +
+            '<div class="bag__total-row" hidden><dt>Total</dt><dd class="bag__total"></dd></div>' +
+          '</dl>' +
           '<p class="bag__note muted">Shipping is calculated at checkout.</p>' +
           '<a class="btn bag__checkout" href="checkout.html">Checkout</a>' +
         '</footer>' +
@@ -188,6 +337,7 @@
     checkoutBtn = bag.querySelector(".bag__checkout");
     body = bag.querySelector(".bag__body");
     footer = bag.querySelector(".bag__foot");
+    Cart.mountPromo(bag.querySelector(".bag__promo"));
 
     bag.querySelector(".bag__close").addEventListener("click", closeBag);
     bag.addEventListener("click", function (e) { if (e.target === bag) closeBag(); });
@@ -235,6 +385,15 @@
     noticeEl.textContent = notice;
     noticeEl.hidden = !notice;
     subtotalEl.textContent = Cart.formatExact(sub);
+    var off = Cart.discount();
+    bag.querySelector(".bag__discount-row").hidden = !off;
+    bag.querySelector(".bag__total-row").hidden = !off;
+    bag.querySelector(".bag__totals").classList.toggle("has-discount", !!off);
+    if (off) {
+      bag.querySelector(".bag__discount-code").textContent = "(" + Cart.promo().code + ")";
+      bag.querySelector(".bag__discount").textContent = "−" + Cart.formatExact(off);
+      bag.querySelector(".bag__total").textContent = Cart.formatExact(Cart.totalBeforeShipping());
+    }
 
     var left = FREE_SHIPPING_THRESHOLD - sub;
     progressEl.textContent = left > 0

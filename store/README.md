@@ -1,6 +1,6 @@
 # Storefront foundation
 
-Storefront for a premium minimalist shop: sticky navigation, editorial hero, a filterable product catalog, a cart with a slide-out bag, a two-step checkout, customer accounts with order history, and an admin dashboard for orders and inventory. Payment is simulated: no payment gateway is connected. Search still points to `#`.
+Storefront for a premium minimalist shop: sticky navigation, editorial hero, a filterable product catalog, a cart with a slide-out bag, a two-step checkout, customer accounts with order history, promo codes, and an admin dashboard for orders, inventory and promotions. Payment is simulated: no payment gateway is connected. Search still points to `#`.
 
 ## Running it
 Accounts and orders need the small server in `server/`. It has no dependencies; it uses Node's built-in SQLite, so you need Node 22.13 or newer. From this folder:
@@ -34,6 +34,8 @@ Settings (environment variables): `PORT` (default 3000), `HOST` (default 127.0.0
 - `server/auth.js`: password hashing, sessions and the login rate limit.
 - `server/orders.js`: order creation and the owner-only order queries.
 - `server/products.js`: the related-products query.
+- `server/discounts.js`: promo codes: lookup, discount maths, and admin create/activate/deactivate.
+- `server/test/discounts.test.js`: promo code tests.
 - `server/test/products.test.js`: recommendation tests.
 - `server/test/api.test.js`: API tests, including the isolation tests.
 - `admin.html`, `scripts/admin.js`: the admin dashboard.
@@ -108,5 +110,16 @@ Open `admin.html` (there's also an **Admin** link in the nav for admins).
 - **Metrics:** total sales revenue (including shipping, with the product-only figure underneath), order count by status, low stock alerts (stock of 3 or fewer, including out of stock), and units in stock. Low stock items are listed with a Restock button that jumps to that product's stock field.
 - **Orders:** every customer's orders, filterable by status. Change the status between Processing, Shipped and Delivered from the dropdown. Customers see the new status in their account.
 - **Inventory:** edit price and stock per product and press Save. The storefront updates straight away in every open tab, without a reload (the server pushes changes with Server-Sent Events). Stock 0 shows the product as "Out of stock", disables Add to cart, and removes it from bags. Price must be 0 to 100,000 with at most 2 decimals; stock must be a whole number from 0 to 100,000.
-- **Audit log:** every price, stock and status change is recorded in the `admin_audit` table with the admin, the old and new values, and the time.
+- **Promotions tab:** see "Promo codes" below.
+- **Audit log:** every price, stock, status and promo code change is recorded in the `admin_audit` table with the admin, the old and new values, and the time.
 - **Limitations:** adding or deleting products is still done in `data/products.js` (a new product appears on open pages after a reload). There's one admin role, with no finer permissions.
+
+## Promo codes
+- **Table:** `discounts` holds each code with its type: `percent` (`percent_off`, a whole number from 1 to 100) or `fixed` (`amount_off_cents`). It also has an optional minimum order (`min_subtotal_cents`) and an `active` flag. Codes are stored in upper case and matched without regard to case. Orders record `discount_code` and `discount_cents`.
+- **Shoppers:** the promo field is in the bag drawer and in the checkout order summary. A valid code shows the discount and a new total straight away, and the amount recalculates as quantities change. A code with a minimum shows how much more to add until it applies. The applied code is saved in `localStorage` (`atelier.promo.v1`), so it survives reloads and appears in other tabs. It's checked again on each page load and cleared once an order is placed.
+- **Error messages:** "“X” isn't a valid promo code. Check the spelling and try again." for unknown codes, "“X” is no longer active." for deactivated ones, and "“X” applies to orders of $N or more." when the minimum isn't met.
+- **The maths:** discounts apply to the product subtotal only, never shipping. Percentages round to the nearest cent, and fixed amounts never exceed the subtotal. Free standard shipping is judged on the subtotal before the discount, so applying a code never adds a shipping charge. The browser only sends the code: the server works out the discount again from the database when the order is placed, and ignores any amount sent with it.
+- **Turning a code off:** this takes effect immediately, even for shoppers who already applied it. If someone tries to place an order with it, the order is refused before anything is saved or any stock is taken. The code is removed, the new total is shown, and they are asked to place the order again, so nobody is charged an amount they haven't seen.
+- **Admin:** the Promotions tab creates codes (percentage or fixed, optional minimum, active or not), and activates or deactivates them. Each code shows how many orders used it and how much customers saved. The revenue card shows the total given away in promo codes, and the orders table shows the code under each discounted total. Codes can't be edited or deleted, so past orders always match a real code; to change one, deactivate it and create a new code.
+- **Limits:** checking codes is limited to 30 attempts per IP address every 15 minutes, to slow down guessing. There are no expiry dates, per-customer limits or total usage caps yet.
+

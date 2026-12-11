@@ -10,7 +10,7 @@
   var STATUSES = ["processing", "shipped", "delivered"];
   var LOW = 3;
 
-  var state = { orders: [], products: [], filter: "all" };
+  var state = { orders: [], products: [], filter: "all", promos: [], promosLoaded: false };
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -49,6 +49,7 @@
       state.orders = rs[1].data.orders;
       renderOrders();
       mergeProducts(rs[2].data.products, true);
+      if (state.promosLoaded) loadPromos();
       stamp();
     }).catch(handle).then(function () { $("main").removeAttribute("aria-busy"); });
   }
@@ -60,7 +61,9 @@
   // ---- Summary ------------------------------------------------------------------------
   function renderSummary(s) {
     $("m-revenue").textContent = money0.format(s.revenue);
-    $("m-revenue-sub").textContent = s.order_count ? "Average order " + money.format(s.average_order) + " · products " + money0.format(s.product_revenue) : "No sales yet";
+    $("m-revenue-sub").textContent = s.order_count
+      ? "Average order " + money.format(s.average_order) + (s.discount_total ? " · promo codes −" + money.format(s.discount_total) : " · products " + money0.format(s.product_revenue))
+      : "No sales yet";
     $("m-orders").textContent = String(s.order_count);
     $("m-orders-sub").textContent = STATUSES.map(function (k) { return s.orders_by_status[k] + " " + STATUS_LABELS[k].toLowerCase(); }).join(" · ");
     $("m-low").textContent = String(s.low_stock.length);
@@ -81,6 +84,7 @@
       var b = el("button", "link-button", "Restock");
       b.type = "button";
       b.addEventListener("click", function () {
+        selectTab("inventory");
         var input = document.querySelector('#inventory-body tr[data-id="' + p.product_id + '"] input[name="stock_count"]');
         if (input) { input.scrollIntoView({ block: "center" }); input.focus(); input.select(); }
       });
@@ -133,7 +137,9 @@
     var count = o.items.reduce(function (n, i) { return n + i.qty; }, 0);
     var c3 = el("td", "num", String(count));
     c3.title = o.items.map(function (i) { return i.qty + " × " + i.title; }).join("\n");
-    var c4 = el("td", "num", money.format(o.total));
+    var c4 = el("td", "num");
+    c4.appendChild(el("span", "cell__main", money.format(o.total)));
+    if (o.discount) c4.appendChild(el("span", "cell__sub muted", o.discount.code + " −" + money.format(o.discount.amount)));
     var c5 = el("td", "mono", o.tracking_number);
 
     var c6 = el("td");
@@ -333,6 +339,165 @@
     else { input.removeAttribute("aria-invalid"); input.removeAttribute("aria-describedby"); }
   }
 
+  // ---- Tabs --------------------------------------------------------------------------------------
+  // Orders, Inventory and Promotions. Arrow keys move between tabs; the hash keeps the choice.
+  var TABS = ["orders", "inventory", "promotions"];
+  function selectTab(name, focusTab) {
+    if (TABS.indexOf(name) === -1) name = "orders";
+    TABS.forEach(function (t) {
+      var tab = $("tab-" + t), on = t === name;
+      tab.setAttribute("aria-selected", String(on));
+      tab.tabIndex = on ? 0 : -1;
+      $("panel-" + t).hidden = !on;
+    });
+    if (focusTab) $("tab-" + name).focus();
+    if (location.hash !== "#" + name) history.replaceState(null, "", name === "orders" ? location.pathname : "#" + name);
+    if (name === "promotions" && !state.promosLoaded) loadPromos();
+  }
+  TABS.forEach(function (t, i) {
+    var tab = $("tab-" + t);
+    tab.addEventListener("click", function () { selectTab(t); });
+    tab.addEventListener("keydown", function (e) {
+      var to = null;
+      if (e.key === "ArrowRight") to = TABS[(i + 1) % TABS.length];
+      if (e.key === "ArrowLeft") to = TABS[(i + TABS.length - 1) % TABS.length];
+      if (e.key === "Home") to = TABS[0];
+      if (e.key === "End") to = TABS[TABS.length - 1];
+      if (to) { e.preventDefault(); selectTab(to, true); }
+    });
+  });
+  window.addEventListener("hashchange", function () { selectTab(location.hash.slice(1)); });
+
+  // ---- Promotions ----------------------------------------------------------------------------
+  var promoForm = $("promo-create");
+  function loadPromos() {
+    return Auth.api("GET", "/api/admin/discounts").then(guard).then(function (r) {
+      if (!r.ok) return showError(r.data.error || "Couldn't load promo codes.");
+      state.promosLoaded = true;
+      state.promos = r.data.discounts;
+      renderPromos();
+    }).catch(handle);
+  }
+
+  function renderPromos() {
+    var body = $("promos-body");
+    body.replaceChildren.apply(body, state.promos.map(promoRow));
+    $("promos-empty").hidden = state.promos.length > 0;
+    $("promos-table").hidden = !state.promos.length;
+  }
+
+  function promoRow(d) {
+    var tr = el("tr", "promo-row" + (d.active ? "" : " is-inactive"));
+    tr.dataset.id = d.id;
+    var c1 = el("td");
+    c1.append(el("span", "cell__main promo-code", d.code), el("span", "cell__sub muted", "Created " + dateFmt.format(new Date(d.created_at))));
+    var c2 = el("td");
+    c2.appendChild(el("span", "cell__main", d.kind === "percent" ? d.percent_off + "% off" : (Number.isInteger(d.amount_off) ? money0 : money).format(d.amount_off) + " off"));
+    c2.appendChild(el("span", "cell__sub muted", d.min_subtotal ? "Orders of " + money0.format(d.min_subtotal) + " or more" : "Any order"));
+    var c3 = el("td", "num", String(d.uses));
+    var c4 = el("td", "num", money.format(d.total_discount));
+    var c5 = el("td");
+    c5.appendChild(el("span", "status " + (d.active ? "status--ok" : "status--off"), d.active ? "Active" : "Inactive"));
+    var c6 = el("td", "inv__actions");
+    var btn = el("button", d.active ? "btn btn--ghost inv__save" : "btn inv__save", d.active ? "Deactivate" : "Activate");
+    btn.type = "button";
+    btn.setAttribute("aria-label", (d.active ? "Deactivate " : "Activate ") + d.code);
+    var note = el("span", "cell__note muted");
+    btn.addEventListener("click", function () {
+      btn.disabled = true;
+      note.textContent = "Saving…";
+      Auth.api("PATCH", "/api/admin/discounts/" + d.id, { active: !d.active }).then(guard).then(function (r) {
+        if (!r.ok) { btn.disabled = false; note.textContent = ""; showError(r.data.error || "Couldn't update that code."); return; }
+        var i = state.promos.findIndex(function (x) { return x.id === d.id; });
+        state.promos[i] = r.data.discount;
+        renderPromos();
+        say(d.code + (r.data.discount.active ? " is active." : " is turned off. Shoppers who try it will see that it's no longer active."));
+        var again = document.querySelector('#promos-body tr[data-id="' + d.id + '"] button');
+        if (again) again.focus();
+      }).catch(handle);
+    });
+    c6.append(btn, note);
+    tr.append(c1, c2, c3, c4, c5, c6);
+    return tr;
+  }
+
+  // Create form
+  function kind() { return promoForm.querySelector('input[name="kind"]:checked').value; }
+  function syncKind() {
+    var pct = kind() === "percent";
+    $("pc-value-label").textContent = pct ? "Percentage off" : "Amount off";
+    $("pc-value-prefix").hidden = pct;
+    $("pc-value-suffix").hidden = !pct;
+    var wrap = $("pc-value-wrap");
+    wrap.classList.toggle("has-pre", !pct);
+    wrap.classList.toggle("has-post", pct);
+    $("pc-value").inputMode = pct ? "numeric" : "decimal";
+  }
+  promoForm.querySelectorAll('input[name="kind"]').forEach(function (r) {
+    r.addEventListener("change", function () { syncKind(); promoError("value", ""); });
+  });
+  syncKind();
+
+  var promoErrSeq = 0;
+  function promoError(name, msg) {
+    var input = promoForm.elements[name];
+    var field = (input.length ? input[0] : input).closest(".field");
+    var err = field.querySelector(".field__error");
+    if (!err) { err = el("p", "field__error"); err.id = "pc-err-" + (++promoErrSeq); field.appendChild(err); }
+    err.textContent = msg;
+    err.hidden = !msg;
+    field.classList.toggle("has-error", !!msg);
+    if (input.length) return; // radio group
+    var hint = field.querySelector(".field__hint");
+    var ids = [hint && hint.id, msg ? err.id : null].filter(Boolean).join(" ");
+    if (msg) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
+    if (ids) input.setAttribute("aria-describedby", ids); else input.removeAttribute("aria-describedby");
+  }
+  ["code", "value", "min_subtotal"].forEach(function (n) {
+    promoForm.elements[n].addEventListener("input", function () { promoError(n, ""); $("pc-note").textContent = ""; });
+  });
+
+  promoForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = promoForm.elements;
+    var code = f.code.value.trim().toUpperCase();
+    var value = f.value.value.trim().replace(/^\$|%$/g, "");
+    var min = f.min_subtotal.value.trim().replace(/^\$/, "");
+    var errs = {};
+    if (!code) errs.code = "Enter a code.";
+    else if (!/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(code)) errs.code = "Use 3–32 letters, numbers, hyphens or underscores, starting with a letter or number.";
+    if (kind() === "percent") { if (!/^\d+$/.test(value) || +value < 1 || +value > 100) errs.value = "Enter a whole percentage from 1 to 100."; }
+    else if (!/^\d+(\.\d{1,2})?$/.test(value) || +value <= 0) errs.value = "Enter an amount like 20 or 12.50.";
+    if (min && !/^\d+(\.\d{1,2})?$/.test(min)) errs.min_subtotal = "Enter an amount like 100, or leave it empty.";
+    ["code", "value", "min_subtotal"].forEach(function (n) { promoError(n, errs[n] || ""); });
+    var first = ["code", "value", "min_subtotal"].filter(function (n) { return errs[n]; })[0];
+    if (first) { f[first].focus(); return; }
+
+    var submit = $("pc-submit");
+    submit.disabled = true;
+    $("pc-note").textContent = "Creating…";
+    Auth.api("POST", "/api/admin/discounts", {
+      code: code, kind: kind(), value: Number(value), min_subtotal: min ? Number(min) : 0, active: f.active.checked
+    }).then(guard).then(function (r) {
+      submit.disabled = false;
+      if (!r.ok) {
+        $("pc-note").textContent = "";
+        var fe = r.data.fields || {};
+        Object.keys(fe).forEach(function (n) { if (promoForm.elements[n]) promoError(n, fe[n]); });
+        var bad = ["code", "value", "min_subtotal"].filter(function (n) { return fe[n]; })[0];
+        if (bad) f[bad].focus(); else showError(r.data.error || "Couldn't create that code.");
+        return;
+      }
+      state.promos.unshift(r.data.discount);
+      state.promos.sort(function (a, b) { return (b.active - a.active) || (a.created_at < b.created_at ? 1 : -1); });
+      renderPromos();
+      $("pc-note").textContent = r.data.discount.code + " created" + (r.data.discount.active ? " and active." : ", inactive.");
+      say($("pc-note").textContent);
+      f.code.value = ""; f.value.value = ""; f.min_subtotal.value = "";
+      f.code.focus();
+    }).catch(handle);
+  });
+
   // ---- Live: stock drops as customers order -------------------------------------------------
   var summaryTimer = null;
   if ("EventSource" in window) {
@@ -356,6 +521,7 @@
     if (user.role !== "admin") return location.replace("account.html");
     $("admin-who").textContent = user.email;
     loadAll();
+    selectTab(location.hash.slice(1));
   });
 
   // Keep the numbers fresh while the tab is open

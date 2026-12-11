@@ -13,6 +13,7 @@ const auth = require("./auth");
 const orders = require("./orders");
 const admin = require("./admin");
 const products = require("./products");
+const discounts = require("./discounts");
 
 const ROOT = path.resolve(__dirname, "..");
 const MAX_BODY = 32 * 1024;
@@ -120,6 +121,18 @@ function createServer({ dbFile = process.env.DB_FILE || path.join(__dirname, "va
       return;
     }
 
+    // ---- Promo codes: anyone with a bag can check a code. Rate limited to slow guessing. ----
+    if (route === "POST /api/discounts/validate") {
+      const body = (await readJson(req)) || {};
+      if (auth.rateLimited("promo:" + ip, 30)) return json(res, 429, { error: "Too many attempts. Try again in a few minutes." });
+      try {
+        return json(res, 200, { discount: discounts.publicRule(discounts.lookup(db, body.code)) });
+      } catch (err) {
+        if (err instanceof discounts.DiscountError) return json(res, err.status, { error: err.message, reason: err.reason });
+        throw err;
+      }
+    }
+
     // ---- Admin API: signed-in AND role = admin, checked on every request ---------------
     if (url.pathname.startsWith("/api/admin/")) {
       if (!user) return json(res, 401, { error: "Sign in to continue." });
@@ -128,6 +141,7 @@ function createServer({ dbFile = process.env.DB_FILE || path.join(__dirname, "va
         return await adminApi(req, res, url, user);
       } catch (err) {
         if (err instanceof admin.AdminError) return json(res, err.status, { error: err.message, fields: err.fields });
+        if (err instanceof discounts.DiscountError) return json(res, err.status, { error: err.message, fields: err.fields });
         throw err;
       }
     }
@@ -205,6 +219,13 @@ function createServer({ dbFile = process.env.DB_FILE || path.join(__dirname, "va
     if (req.method === "PATCH" && m) {
       const body = (await readJson(req)) || {};
       return json(res, 200, { order: admin.setOrderStatus(db, user, m[1], body.status) });
+    }
+    if (route === "GET /api/admin/discounts") return json(res, 200, { discounts: discounts.list(db) });
+    if (route === "POST /api/admin/discounts") return json(res, 201, { discount: discounts.create(db, user, await readJson(req)) });
+    m = url.pathname.match(/^\/api\/admin\/discounts\/([0-9a-f-]{36})$/i);
+    if (req.method === "PATCH" && m) {
+      const body = (await readJson(req)) || {};
+      return json(res, 200, { discount: discounts.setActive(db, user, m[1], body.active) });
     }
     m = url.pathname.match(/^\/api\/admin\/products\/([A-Za-z0-9-]{1,32})$/);
     if (req.method === "PATCH" && m) {

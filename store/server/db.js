@@ -1,5 +1,5 @@
 // SQLite database (Node's built-in node:sqlite, so there is nothing to install).
-// Tables: products, users, sessions, orders, order_items, admin_audit.
+// Tables: products, users, sessions, orders, order_items, admin_audit, discounts.
 // The database owns product price and stock. data/products.js only seeds products that
 // don't exist yet, so changes made in the admin dashboard survive restarts.
 const fs = require("fs");
@@ -87,12 +87,30 @@ function migrate(db) {
       PRIMARY KEY (order_id, product_id)
     );
     CREATE INDEX IF NOT EXISTS idx_products_category ON products(category);
+
+    -- Promo codes. kind = percent uses percent_off (1-100); kind = fixed uses amount_off_cents.
+    CREATE TABLE IF NOT EXISTS discounts (
+      id                 TEXT PRIMARY KEY,               -- random UUID
+      code               TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      kind               TEXT NOT NULL CHECK (kind IN ('percent', 'fixed')),
+      percent_off        INTEGER CHECK (percent_off BETWEEN 1 AND 100),
+      amount_off_cents   INTEGER CHECK (amount_off_cents > 0),
+      min_subtotal_cents INTEGER NOT NULL DEFAULT 0 CHECK (min_subtotal_cents >= 0),
+      active             INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+      created_by         TEXT REFERENCES users(id),
+      created_at         TEXT NOT NULL,
+      updated_at         TEXT,
+      CHECK ((kind = 'percent' AND percent_off IS NOT NULL AND amount_off_cents IS NULL)
+          OR (kind = 'fixed' AND amount_off_cents IS NOT NULL AND percent_off IS NULL))
+    );
   `);
 
   // Columns added after the first release. SQLite has no ADD COLUMN IF NOT EXISTS.
   addColumn(db, "users", "role", "TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin'))");
   addColumn(db, "orders", "status_updated_at", "TEXT");
   addColumn(db, "products", "updated_at", "TEXT");
+  addColumn(db, "orders", "discount_code", "TEXT");
+  addColumn(db, "orders", "discount_cents", "INTEGER NOT NULL DEFAULT 0");
   // Orders placed before status management existed start as Processing.
   db.exec("UPDATE orders SET status = 'processing' WHERE status = 'confirmed'");
 }

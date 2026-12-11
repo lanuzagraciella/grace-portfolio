@@ -73,8 +73,15 @@
     <ul class="alerts__list" id="alerts-list" role="list"></ul>
   </section>
 
+  <!-- Tabs: Orders, Inventory, Promotions. The URL hash keeps the choice on reload. -->
+  <div class="tabs" role="tablist" aria-label="Dashboard sections" id="admin-tabs">
+    <button class="tab" type="button" role="tab" id="tab-orders" aria-controls="panel-orders" aria-selected="true">Orders</button>
+    <button class="tab" type="button" role="tab" id="tab-inventory" aria-controls="panel-inventory" aria-selected="false" tabindex="-1">Inventory</button>
+    <button class="tab" type="button" role="tab" id="tab-promotions" aria-controls="panel-promotions" aria-selected="false" tabindex="-1">Promotions</button>
+  </div>
+
   <!-- Orders -->
-  <section class="admin__section" aria-labelledby="orders-title">
+  <section class="admin__section admin__panel" id="panel-orders" role="tabpanel" aria-labelledby="tab-orders" tabindex="-1">
     <header class="section-head">
       <h2 id="orders-title">Orders</h2>
       <div class="filters admin__filters" id="order-filters" role="group" aria-label="Filter orders by status"></div>
@@ -98,7 +105,7 @@
   </section>
 
   <!-- Inventory -->
-  <section class="admin__section" aria-labelledby="inventory-title">
+  <section class="admin__section admin__panel" id="panel-inventory" role="tabpanel" aria-labelledby="tab-inventory" tabindex="-1" hidden>
     <header class="section-head">
       <h2 id="inventory-title">Inventory</h2>
       <p class="muted admin__hint">Changes go live on the storefront as soon as you save. Stock 0 shows the product as out of stock.</p>
@@ -117,6 +124,70 @@
         <tbody id="inventory-body"></tbody>
       </table>
     </div>
+  </section>
+
+  <!-- Promotions -->
+  <section class="admin__section admin__panel" id="panel-promotions" role="tabpanel" aria-labelledby="tab-promotions" tabindex="-1" hidden>
+    <header class="section-head">
+      <h2 id="promotions-title">Promotions</h2>
+      <p class="muted admin__hint">Codes work in the bag and at checkout as soon as they're active. Turning a code off stops it straight away, including for shoppers who already applied it.</p>
+    </header>
+
+    <form class="promo-create" id="promo-create" novalidate aria-labelledby="promo-create-title">
+      <h3 class="eyebrow" id="promo-create-title">New promo code</h3>
+      <div class="promo-create__grid">
+        <div class="field">
+          <label for="pc-code">Code</label>
+          <input class="promo-create__code" id="pc-code" name="code" type="text" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="pc-code-hint">
+          <p class="field__hint" id="pc-code-hint">Letters, numbers, hyphens or underscores. Not case-sensitive.</p>
+        </div>
+        <fieldset class="field promo-create__kind">
+          <legend class="field__label">Type</legend>
+          <div class="segmented">
+            <label><input type="radio" name="kind" value="percent" checked> <span>Percentage off</span></label>
+            <label><input type="radio" name="kind" value="fixed"> <span>Fixed amount</span></label>
+          </div>
+        </fieldset>
+        <div class="field">
+          <label for="pc-value" id="pc-value-label">Percentage off</label>
+          <div class="affix has-post" id="pc-value-wrap">
+            <span class="affix__pre" id="pc-value-prefix" hidden>$</span>
+            <input id="pc-value" name="value" type="text" inputmode="decimal" autocomplete="off" required>
+            <span class="affix__post" id="pc-value-suffix">%</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="pc-min">Minimum order <span class="muted">(optional)</span></label>
+          <div class="affix has-pre">
+            <span class="affix__pre">$</span>
+            <input id="pc-min" name="min_subtotal" type="text" inputmode="decimal" autocomplete="off" aria-describedby="pc-min-hint">
+          </div>
+          <p class="field__hint" id="pc-min-hint">Product subtotal before shipping.</p>
+        </div>
+      </div>
+      <div class="promo-create__foot">
+        <label class="check"><input type="checkbox" name="active" checked> <span>Active straight away</span></label>
+        <button class="btn" type="submit" id="pc-submit">Create code</button>
+        <p class="cell__note muted" id="pc-note" aria-live="polite"></p>
+      </div>
+    </form>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="promotions-title">
+      <table class="table" id="promos-table">
+        <thead>
+          <tr>
+            <th scope="col">Code</th>
+            <th scope="col">Discount</th>
+            <th scope="col" class="num">Uses</th>
+            <th scope="col" class="num">Saved by customers</th>
+            <th scope="col">Status</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody id="promos-body"></tbody>
+      </table>
+    </div>
+    <p class="muted table-empty" id="promos-empty" hidden>No promo codes yet. Create one above.</p>
   </section>
 </main>
 

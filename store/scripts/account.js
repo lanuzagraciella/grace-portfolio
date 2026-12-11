@@ -103,6 +103,7 @@
     var totals = el("dl", "summary__totals");
     totals.append(
       row2("Subtotal", Cart.formatExact(o.subtotal)),
+      o.discount ? row2("Discount (" + o.discount.code + ")", "−" + Cart.formatExact(o.discount.amount)) : document.createTextNode(""),
       row2("Shipping", o.shipping.price === 0 ? "Complimentary" : Cart.formatExact(o.shipping.price))
     );
     var grand = row2("Total", Cart.formatExact(o.total));

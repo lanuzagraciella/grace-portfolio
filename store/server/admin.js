@@ -28,13 +28,15 @@ function getProduct(db, id) {
 }
 
 function summary(db) {
-  const totals = db.prepare("SELECT COUNT(*) AS orders, COALESCE(SUM(total_cents), 0) AS revenue, COALESCE(SUM(subtotal_cents), 0) AS product_revenue FROM orders").get();
+  const totals = db.prepare(`SELECT COUNT(*) AS orders, COALESCE(SUM(total_cents), 0) AS revenue,
+    COALESCE(SUM(subtotal_cents), 0) AS product_revenue, COALESCE(SUM(discount_cents), 0) AS discounts FROM orders`).get();
   const byStatus = Object.fromEntries(STATUSES.map((s) => [s, 0]));
   for (const r of db.prepare("SELECT status, COUNT(*) AS n FROM orders GROUP BY status").all()) byStatus[r.status] = r.n;
   const lowStock = db.prepare("SELECT * FROM products WHERE stock_count <= ? ORDER BY stock_count, title").all(LOW_STOCK).map(productRow);
   return {
     revenue: totals.revenue / 100,
     product_revenue: totals.product_revenue / 100,
+    discount_total: totals.discounts / 100,
     order_count: totals.orders,
     average_order: totals.orders ? Math.round(totals.revenue / totals.orders) / 100 : 0,
     orders_by_status: byStatus,
