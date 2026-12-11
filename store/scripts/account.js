@@ -38,7 +38,7 @@
     $("account").hidden = false;
     $("sign-out").hidden = false;
     $("greeting").textContent = "Hello, " + Auth.firstName(user) + ".";
-    document.title = "Your account — Atelier";
+    document.title = "Your account — Halden";
     $("profile-name").textContent = user.name;
     $("profile-email").textContent = user.email;
     $("profile-since").textContent = monthFmt.format(new Date(user.created_at));

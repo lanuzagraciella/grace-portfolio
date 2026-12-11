@@ -77,7 +77,7 @@ Settings (environment variables): `PORT` (default 3000), `HOST` (default 127.0.0
 - **Vertical rhythm:** use `.stack` with `--stack-space` instead of one-off margins.
 - **Type:** Cormorant Garamond for display, Inter for body. Uppercase tracked `.eyebrow` for labels.
 
-The "Spacing scale" section and the CSS vase in the hero are placeholders. Remove the section before launch and replace the vase with real photography.
+The bottle illustrations are placeholders: swap the SVG paths in `data/products.js` and the hero `<img>` for photography when it is ready.
 
 ## Phones and tablets
 - **Navigation:** below 1024px (`64rem`) the header collapses to a hamburger. The menu closes when you tap one of its links, tap outside the header, press Escape, or widen the window past 1024px.
@@ -85,6 +85,15 @@ The "Spacing scale" section and the CSS vase in the hero are placeholders. Remov
 - **Tap targets:** every button, link-button, form input, stepper, pill and header link is at least 44×44px (`--tap-target` in `tokens.css`, applied in section 22 of `main.css`). Inline text links (`.link`) get invisible vertical padding so their hit area reaches 44px without shifting the layout.
 - **Admin tables:** orders, inventory and promo tables scroll sideways on phones rather than squashing their columns.
 - These changes are front end only. No database, order or authentication code was touched.
+
+## Perfume edition: catalog and visual style
+- **Brand:** the storefront sells small-batch perfume under the name **Halden**. Internal identifiers (`ATL-` product IDs, the `atl_session` cookie, `atelier.*` localStorage keys) are unchanged, so existing carts, sessions and orders keep working.
+- **Catalog:** the 12 products are fragrances grouped by scent family (Floral, Woody, Citrus, Amber). Product IDs, prices and stock levels are the same as before; only titles, descriptions, categories and images changed. Restarting the server applies the new copy to an existing database, while price and stock stay as the admin set them.
+- **Images:** `images/products/atl-00xx-*.svg` and `images/hero-pale-iris.svg` are drawn by `tools/draw-bottles.py` (`python3 tools/draw-bottles.py images/products`). The older ceramics and linen SVGs stay in the folder only because orders placed before the change still point at them.
+- **Scent families:** the homepage guide links to the catalog filters with `data-filter-link`, the same mechanism the footer uses.
+- **Type hierarchy:** light (300) Cormorant for `h1`, `h2` and statements with tighter tracking; regular (400) for `h3` and below. Labels (`.eyebrow`) always use Inter, even on heading elements.
+- **Spacing:** `--section-space` (72→144px) between sections and `--head-space` (32→56px) between a section head and its content.
+- **Hover:** buttons sweep in their opposite colour (`.btn::before`); product cards slowly zoom the image towards the bottle and underline the title (hover-capable devices only). Durations come from `--duration`, `--duration-slow` and `--ease-soft`, and are switched off under `prefers-reduced-motion`.
 
 ## Cart and checkout
 - **Storage:** the cart lives in `localStorage` under `atelier.cart.v1`, so it survives refreshes and stays in sync across tabs. Only product IDs and quantities are stored. Prices, names and stock always come from the current product data, so a saved cart can't show an old price. If a product sells out while it's in someone's bag, it's removed and the bag says why.

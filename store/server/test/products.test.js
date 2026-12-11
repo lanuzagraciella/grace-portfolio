@@ -34,8 +34,8 @@ test("returns 2 products from the same category, never the product itself", asyn
 });
 
 test("in-stock products come before sold-out ones, and live price and stock are returned", async () => {
-  // ATL-0001 is Ceramics. Sell out one sibling and reprice another: the sold-out one drops to the end.
-  const siblings = db.prepare("SELECT product_id FROM products WHERE category = 'Ceramics' AND product_id != 'ATL-0001' ORDER BY product_id").all().map((r) => r.product_id);
+  // ATL-0001 is Floral. Sell out one sibling and reprice another: the sold-out one drops to the end.
+  const siblings = db.prepare("SELECT product_id FROM products WHERE category = 'Floral' AND product_id != 'ATL-0001' ORDER BY product_id").all().map((r) => r.product_id);
   db.prepare("UPDATE products SET stock_count = 0 WHERE product_id = ?").run(siblings[0]);
   db.prepare("UPDATE products SET price_cents = 9950 WHERE product_id = ?").run(siblings[1]);
   const { body } = await get("/api/products/ATL-0001/related?limit=4");
@@ -60,7 +60,7 @@ test("best sellers rank first among in-stock products", async () => {
 });
 
 test("limit is clamped, unknown products 404, and odd input is rejected", async () => {
-  assert.equal((await get("/api/products/ATL-0001/related?limit=999")).body.products.length, 3); // Ceramics has 4 products
+  assert.equal((await get("/api/products/ATL-0001/related?limit=999")).body.products.length, 3); // Floral has 4 products
   assert.equal((await get("/api/products/ATL-0001/related?limit=0")).body.products.length, 2);
   assert.equal((await get("/api/products/ATL-0001/related?limit=abc")).body.products.length, 2);
   assert.equal((await get("/api/products/ATL-9999/related")).status, 404);

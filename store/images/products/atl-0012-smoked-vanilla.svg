@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+<defs>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+<linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3f1ec"/><stop offset="0.5" stop-color="#ffffff"/><stop offset="1" stop-color="#d9d6ce"/></linearGradient>
+<linearGradient id="g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#55524d"/><stop offset="0.38" stop-color="#2f2d2a"/><stop offset="1" stop-color="#1b1a19"/></linearGradient>
+<clipPath id="c3"><path d="M330.0 604 H470.0 Q478.0 604 478.0 612 V792 Q478.0 800 470.0 800 H330.0 Q322.0 800 322.0 792 V612 Q322.0 604 330.0 604 Z"/></clipPath>
+<linearGradient id="g4" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset="0.45" stop-color="#f6f6f2"/><stop offset="1" stop-color="#e1dfd8"/></linearGradient>
+<linearGradient id="g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cf9552"/><stop offset="1" stop-color="#b28046"/></linearGradient>
+</defs>
+<rect width="800" height="760" fill="#efece4"/>
+<rect y="760" width="800" height="240" fill="#e4e0d6"/>
+<line x1="0" y1="760.5" x2="800" y2="760.5" stroke="#222120" stroke-width="1" vector-effect="non-scaling-stroke"/>
+<g transform="translate(400 800) scale(1.3) translate(-400 -800)">
+<ellipse cx="400" cy="806" rx="110" ry="13" fill="#222120" opacity=".2" filter="url(#blur)"/>
+<rect x="380.0" y="588" width="40" height="18" fill="url(#g1)" stroke="#222120" stroke-opacity=".3" stroke-width="2"/>
+<path d="M349.0 402 H451.0 Q454.0 402 454.0 405 V589 Q454.0 592 451.0 592 H349.0 Q346.0 592 346.0 589 V405 Q346.0 402 349.0 402 Z" fill="url(#g2)"/>
+<path d="M349.0 402 H451.0 Q454.0 402 454.0 405 V589 Q454.0 592 451.0 592 H349.0 Q346.0 592 346.0 589 V405 Q346.0 402 349.0 402 Z" fill="none" stroke="#222120" stroke-opacity=".3" stroke-width="2"/>
+<line x1="368" y1="410" x2="368" y2="584" stroke="#fff" stroke-opacity="0.22" stroke-width="4" stroke-linecap="round"/>
+<path d="M330.0 604 H470.0 Q478.0 604 478.0 612 V792 Q478.0 800 470.0 800 H330.0 Q322.0 800 322.0 792 V612 Q322.0 604 330.0 604 Z" fill="url(#g4)" opacity=".8"/>
+<rect x="340.0" y="662.8" width="120" height="119.20000000000005" fill="url(#g5)" opacity=".85" clip-path="url(#c3)"/>
+<ellipse cx="400.0" cy="662.8" rx="58.0" ry="5" fill="#fff" opacity=".55" clip-path="url(#c3)"/>
+<rect x="322.0" y="771" width="156" height="29" fill="#fff" opacity=".45" clip-path="url(#c3)"/>
+<rect x="348.0" y="670.64" width="104" height="74" fill="#f9f7f2" stroke="#222120" stroke-opacity=".55" stroke-width="1.5"/>
+<text x="400.0" y="702" text-anchor="middle" font-family="Cormorant Garamond, Didot, Georgia, serif" font-size="14" letter-spacing="3.7" fill="#222120">HALDEN</text>
+<line x1="379" y1="712" x2="421" y2="712" stroke="#222120" stroke-opacity=".5" stroke-width="1"/>
+<text x="400.0" y="730" text-anchor="middle" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="7.2" letter-spacing="2.1" fill="#222120" fill-opacity=".75">VANILLA</text>
+<path d="M330.0 604 H470.0 Q478.0 604 478.0 612 V792 Q478.0 800 470.0 800 H330.0 Q322.0 800 322.0 792 V612 Q322.0 604 330.0 604 Z" fill="none" stroke="#222120" stroke-opacity=".3" stroke-width="2"/>
+<line x1="348.0" y1="622" x2="348.0" y2="765" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85" clip-path="url(#c3)"/>
+<line x1="464.0" y1="634" x2="464.0" y2="692" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55" clip-path="url(#c3)"/>
+</g>
+</svg>

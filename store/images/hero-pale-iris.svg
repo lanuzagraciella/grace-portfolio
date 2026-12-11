@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+<defs>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+<linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3f1ec"/><stop offset="0.5" stop-color="#ffffff"/><stop offset="1" stop-color="#d9d6ce"/></linearGradient>
+<linearGradient id="g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9dcbc"/><stop offset="0.38" stop-color="#cdb78a"/><stop offset="1" stop-color="#a8915f"/></linearGradient>
+<clipPath id="c3"><path d="M226.0 420 H434.0 Q450.0 420 450.0 436 V804 Q450.0 820 434.0 820 H226.0 Q210.0 820 210.0 804 V436 Q210.0 420 226.0 420 Z"/></clipPath>
+<linearGradient id="g4" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset="0.45" stop-color="#f6f6f2"/><stop offset="1" stop-color="#e1dfd8"/></linearGradient>
+<linearGradient id="g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecd2c8"/><stop offset="1" stop-color="#cab4ac"/></linearGradient>
+<linearGradient id="g6" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f4f3ef"/><stop offset="0.4" stop-color="#dcdad4"/><stop offset="1" stop-color="#a9a69e"/></linearGradient>
+<linearGradient id="g7" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9dcbc"/><stop offset="0.38" stop-color="#cdb78a"/><stop offset="1" stop-color="#a8915f"/></linearGradient>
+</defs>
+<rect width="800" height="780" fill="#efece4"/>
+<rect y="780" width="800" height="220" fill="#e4e0d6"/>
+<line x1="0" y1="780.5" x2="800" y2="780.5" stroke="#222120" stroke-width="1" vector-effect="non-scaling-stroke"/>
+<g transform="translate(400 800) scale(1) translate(-400 -800)">
+<ellipse cx="330" cy="866" rx="160" ry="19" fill="#222120" opacity=".2" filter="url(#blur)"/>
+<ellipse cx="560" cy="866" rx="70" ry="12" fill="#222120" opacity=".2" filter="url(#blur)"/>
+<rect x="312.0" y="398" width="36" height="24" fill="url(#g1)" stroke="#222120" stroke-opacity=".3" stroke-width="2"/>
+<path d="M274.0 278 H386.0 Q390.0 278 390.0 282 V398 Q390.0 402 386.0 402 H274.0 Q270.0 402 270.0 398 V282 Q270.0 278 274.0 278 Z" fill="url(#g2)"/>
+<path d="M274.0 278 H386.0 Q390.0 278 390.0 282 V398 Q390.0 402 386.0 402 H274.0 Q270.0 402 270.0 398 V282 Q270.0 278 274.0 278 Z" fill="none" stroke="#222120" stroke-opacity=".3" stroke-width="2"/>
+<line x1="294" y1="286" x2="294" y2="394" stroke="#fff" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+<path d="M226.0 420 H434.0 Q450.0 420 450.0 436 V804 Q450.0 820 434.0 820 H226.0 Q210.0 820 210.0 804 V436 Q210.0 420 226.0 420 Z" fill="url(#g4)" opacity=".8"/>
+<rect x="228.0" y="508.0" width="204" height="294.0" fill="url(#g5)" opacity=".85" clip-path="url(#c3)"/>
+<ellipse cx="330.0" cy="508.0" rx="100.0" ry="5" fill="#fff" opacity=".55" clip-path="url(#c3)"/>
+<rect x="210.0" y="791" width="240" height="29" fill="#fff" opacity=".45" clip-path="url(#c3)"/>
+<rect x="265.0" y="588.0" width="130" height="100" fill="#f9f7f2" stroke="#222120" stroke-opacity=".55" stroke-width="1.5"/>
+<text x="330.0" y="630" text-anchor="middle" font-family="Cormorant Garamond, Didot, Georgia, serif" font-size="18" letter-spacing="4.6" fill="#222120">HALDEN</text>
+<line x1="304" y1="644" x2="356" y2="644" stroke="#222120" stroke-opacity=".5" stroke-width="1"/>
+<text x="330.0" y="668" text-anchor="middle" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="9.0" letter-spacing="2.6" fill="#222120" fill-opacity=".75">PALE IRIS</text>
+<path d="M226.0 420 H434.0 Q450.0 420 450.0 436 V804 Q450.0 820 434.0 820 H226.0 Q210.0 820 210.0 804 V436 Q210.0 420 226.0 420 Z" fill="none" stroke="#222120" stroke-opacity=".3" stroke-width="2"/>
+<line x1="236.0" y1="438" x2="236.0" y2="785" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85" clip-path="url(#c3)"/>
+<line x1="436.0" y1="450" x2="436.0" y2="600" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55" clip-path="url(#c3)"/>
+<path d="M533 560 H587 Q597 560 597 570 V810 Q597 820 587 820 H533 Q523 820 523 810 V570 Q523 560 533 560 Z" fill="url(#g6)" stroke="#222120" stroke-opacity=".3" stroke-width="2"/>
+<rect x="551" y="630" width="18" height="140" rx="9" fill="#ecd2c8" stroke="#222120" stroke-opacity=".25" stroke-width="1.5"/>
+<path d="M537 494 H583 Q591 494 591 502 V556 Q591 564 583 564 H537 Q529 564 529 556 V502 Q529 494 537 494 Z" fill="url(#g7)"/>
+<path d="M537 494 H583 Q591 494 591 502 V556 Q591 564 583 564 H537 Q529 564 529 556 V502 Q529 494 537 494 Z" fill="none" stroke="#222120" stroke-opacity=".3" stroke-width="2"/>
+<line x1="541" y1="502" x2="541" y2="556" stroke="#fff" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+</g>
+</svg>

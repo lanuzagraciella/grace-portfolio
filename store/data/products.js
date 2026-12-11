@@ -6,7 +6,7 @@
      title        string
      description  string
      price        number   USD, two decimals
-     category     string   drives the catalog filter pills
+     category     string   scent family; drives the catalog filter pills
      image        string   path relative to store/
      stock_count  integer  0 = sold out
 
@@ -17,110 +17,110 @@
 var PRODUCTS = [
   {
     product_id: "ATL-0001",
-    title: "Moon Jar",
-    description: "A full, softly asymmetric jar thrown in two halves and joined by hand, finished in a satin porcelain glaze. Each one settles slightly differently in the kiln. 32 cm tall.",
+    title: "Pale Iris",
+    description: "Powdery orris butter softened with carrot seed and a trace of violet leaf, settling into a cashmere musk. Quiet up close, and it lingers for hours. Eau de Parfum, 100 ml.",
     price: 185.00,
-    category: "Ceramics",
-    image: "images/products/atl-0001-moon-jar.svg",
+    category: "Floral",
+    image: "images/products/atl-0001-pale-iris.svg",
     stock_count: 6
   },
   {
     product_id: "ATL-0002",
-    title: "Stoneware Serving Bowl",
-    description: "A wide, low bowl in iron-flecked stoneware with an unglazed foot. Generous enough for a salad for six, and oven safe to 220°C. 30 cm across.",
+    title: "Tuberose at Dusk",
+    description: "Creamy tuberose and orange blossom cut with green galbanum, so it stays luminous rather than heavy. A warm sandalwood base for evenings. Eau de Parfum, 30 ml.",
     price: 92.00,
-    category: "Ceramics",
-    image: "images/products/atl-0002-serving-bowl.svg",
+    category: "Floral",
+    image: "images/products/atl-0002-tuberose-at-dusk.svg",
     stock_count: 14
   },
   {
     product_id: "ATL-0003",
-    title: "Speckled Dinner Plates, Set of 4",
-    description: "Everyday plates in a speckled oatmeal glaze with a raw, chamfered rim. Made in Portugal from high-fired stoneware that shrugs off the dishwasher. 27 cm.",
+    title: "Damask Rose & Pepper",
+    description: "Bulgarian rose otto lifted by pink pepper and blackcurrant bud, over a dry patchouli heart. A rose with an edge. Eau de Parfum, 50 ml.",
     price: 120.00,
-    category: "Ceramics",
-    image: "images/products/atl-0003-dinner-plates.svg",
+    category: "Floral",
+    image: "images/products/atl-0003-damask-rose.svg",
     stock_count: 3
   },
   {
     product_id: "ATL-0004",
-    title: "Porcelain Tea Cups, Pair",
-    description: "Fine, translucent porcelain cups with a looped handle sized for two fingers. Thin enough to glow when held to the light. 220 ml each.",
+    title: "Pale Iris Travel Sprays, Pair",
+    description: "Two refillable 10 ml sprays of Pale Iris in brushed aluminium sleeves. Sized for a handbag and allowed in carry-on luggage.",
     price: 58.00,
-    category: "Ceramics",
-    image: "images/products/atl-0004-tea-cups.svg",
+    category: "Floral",
+    image: "images/products/atl-0004-iris-travel-sprays.svg",
     stock_count: 22
   },
   {
     product_id: "ATL-0005",
-    title: "Stonewashed Linen Duvet Cover",
-    description: "Heavyweight European flax, stonewashed for a soft, lived-in drape from the first night. Hidden button closure and corner ties. Queen, in Oat.",
+    title: "Smoked Cedar Extrait",
+    description: "Our most concentrated fragrance. Atlas cedar, smoked birch and a thread of leather over ambrette seed. Three sprays last the day. Extrait de Parfum, 50 ml.",
     price: 290.00,
-    category: "Linen",
-    image: "images/products/atl-0005-duvet-cover.svg",
+    category: "Woody",
+    image: "images/products/atl-0005-smoked-cedar.svg",
     stock_count: 9
   },
   {
     product_id: "ATL-0006",
-    title: "Linen Napkins, Set of 4",
-    description: "Generous dinner napkins with mitred corners, in two quiet tones of undyed and natural flax. They soften with every wash. 50 × 50 cm.",
+    title: "Vetiver Solid Perfume",
+    description: "Haitian vetiver and grapefruit peel set in beeswax and jojoba oil, in a refillable brass compact. Warm it on the wrists or behind the ears. 8 g.",
     price: 48.00,
-    category: "Linen",
-    image: "images/products/atl-0006-linen-napkins.svg",
+    category: "Woody",
+    image: "images/products/atl-0006-vetiver-solid.svg",
     stock_count: 31
   },
   {
     product_id: "ATL-0007",
-    title: "Waffle Linen Bath Towel",
-    description: "A lightweight, quick-drying towel woven in a deep linen-cotton waffle. Absorbent without the bulk, and it packs flat for travel. 70 × 140 cm.",
+    title: "Hinoki Hair & Body Mist",
+    description: "A light, alcohol-free mist of Japanese cypress, yuzu peel and clean musk. Gentle enough for hair and freshly washed skin. 100 ml.",
     price: 64.00,
-    category: "Linen",
-    image: "images/products/atl-0007-bath-towel.svg",
+    category: "Woody",
+    image: "images/products/atl-0007-hinoki-mist.svg",
     stock_count: 0
   },
   {
     product_id: "ATL-0008",
-    title: "Hand-blown Carafe",
-    description: "Mouth-blown in clear borosilicate glass with a slim neck that pours without dripping. For water on the table or the bedside. 1 litre.",
+    title: "Bergamot Cologne",
+    description: "Calabrian bergamot, petitgrain and neroli over white musk: the classic cologne, built to last a little longer on skin. Eau de Cologne, 100 ml.",
     price: 78.00,
-    category: "Glassware",
-    image: "images/products/atl-0008-carafe.svg",
+    category: "Citrus",
+    image: "images/products/atl-0008-bergamot-cologne.svg",
     stock_count: 11
   },
   {
     product_id: "ATL-0009",
-    title: "Ribbed Tumblers, Set of 2",
-    description: "Heavy-based tumblers with fine vertical ribbing that catches the light. Equally at home with water, wine or a short drink. 300 ml each.",
+    title: "Yuzu & Shiso Rollerball",
+    description: "Sparkling yuzu and green shiso leaf in a light oil base that wears close to the skin. A steel rollerball for precise application. 10 ml.",
     price: 42.00,
-    category: "Glassware",
-    image: "images/products/atl-0009-ribbed-tumblers.svg",
+    category: "Citrus",
+    image: "images/products/atl-0009-yuzu-rollerball.svg",
     stock_count: 2
   },
   {
     product_id: "ATL-0010",
-    title: "Oak Serving Board",
-    description: "Cut from a single length of FSC-certified white oak and finished with food-safe oil. A carved handle hole lets it hang on the wall between uses. 60 × 24 cm.",
+    title: "Labdanum Night",
+    description: "Resinous labdanum, benzoin and tonka bean, warmed with a dusting of cardamom. Rich without being sweet, and best on a cold evening. Eau de Parfum, 50 ml.",
     price: 110.00,
-    category: "Home",
-    image: "images/products/atl-0010-oak-board.svg",
+    category: "Amber",
+    image: "images/products/atl-0010-labdanum-night.svg",
     stock_count: 7
   },
   {
     product_id: "ATL-0011",
-    title: "Beeswax Pillar Candles, Pair",
-    description: "Hand-poured from pure, unbleached beeswax with cotton wicks. A warm honey scent and a slow, clean burn of around 60 hours each.",
+    title: "Amber Discovery Vials, Set of 3",
+    description: "Three 2 ml vials from the amber family, to wear for a few days each before choosing a full bottle.",
     price: 28.00,
-    category: "Home",
-    image: "images/products/atl-0011-beeswax-candles.svg",
+    category: "Amber",
+    image: "images/products/atl-0011-amber-vials.svg",
     stock_count: 40
   },
   {
     product_id: "ATL-0012",
-    title: "Travertine Tray",
-    description: "Carved from a single block of honed Italian travertine, with the stone's natural pores left open. For keys, jewellery or a pair of candles. 36 × 22 cm.",
+    title: "Smoked Vanilla Extrait",
+    description: "Bourbon vanilla absolute with a curl of guaiac wood smoke and salted tonka. Deep, dry and long-lasting. Extrait de Parfum, 30 ml.",
     price: 135.00,
-    category: "Home",
-    image: "images/products/atl-0012-travertine-tray.svg",
+    category: "Amber",
+    image: "images/products/atl-0012-smoked-vanilla.svg",
     stock_count: 5
   }
 ];

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+<defs>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+<linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9dcbc"/><stop offset="0.4" stop-color="#cdb78a"/><stop offset="1" stop-color="#a8915f"/></linearGradient>
+<linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3ead2"/><stop offset="1" stop-color="#c8b283"/></linearGradient>
+</defs>
+<rect width="800" height="760" fill="#efece4"/>
+<rect y="760" width="800" height="240" fill="#e4e0d6"/>
+<line x1="0" y1="760.5" x2="800" y2="760.5" stroke="#222120" stroke-width="1" vector-effect="non-scaling-stroke"/>
+<g transform="translate(400 800) scale(1.25) translate(-400 -800)">
+<ellipse cx="400" cy="840" rx="170" ry="20" fill="#222120" opacity=".2" filter="url(#blur)"/>
+<path d="M250 712 V770 Q250 800 400 800 Q550 800 550 770 V712 Z" fill="url(#g1)" stroke="#222120" stroke-opacity=".3" stroke-width="2"/>
+<ellipse cx="400" cy="712" rx="150" ry="34" fill="url(#g2)" stroke="#222120" stroke-opacity=".3" stroke-width="2"/>
+<ellipse cx="400" cy="712" rx="96" ry="21" fill="none" stroke="#222120" stroke-opacity=".35" stroke-width="1.5"/>
+<text x="400" y="718" text-anchor="middle" font-family="Cormorant Garamond, Didot, Georgia, serif" font-size="20" letter-spacing="6" fill="#222120" fill-opacity=".7">HALDEN</text>
+<path d="M556 796 Q610 768 668 774" fill="none" stroke="#9b8462" stroke-width="3.0" stroke-linecap="round" opacity=".8"/>
+<path d="M570 804 Q624 776 682 782" fill="none" stroke="#9b8462" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
+<path d="M546 808 Q600 780 658 786" fill="none" stroke="#9b8462" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>
+</g>
+</svg>

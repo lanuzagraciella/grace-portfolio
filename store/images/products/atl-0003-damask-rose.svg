@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+<defs>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+<linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3f1ec"/><stop offset="0.5" stop-color="#ffffff"/><stop offset="1" stop-color="#d9d6ce"/></linearGradient>
+<linearGradient id="g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9dcbc"/><stop offset="0.38" stop-color="#cdb78a"/><stop offset="1" stop-color="#a8915f"/></linearGradient>
+<clipPath id="c3"><path d="M305 786 V570 Q305 500 375 500 H425 Q495 500 495 570 V786 Q495 800 481 800 H319 Q305 800 305 786 Z"/></clipPath>
+<linearGradient id="g4" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset="0.45" stop-color="#f6f6f2"/><stop offset="1" stop-color="#e1dfd8"/></linearGradient>
+<linearGradient id="g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecd2c8"/><stop offset="1" stop-color="#cab4ac"/></linearGradient>
+</defs>
+<rect width="800" height="760" fill="#efece4"/>
+<rect y="760" width="800" height="240" fill="#e4e0d6"/>
+<line x1="0" y1="760.5" x2="800" y2="760.5" stroke="#222120" stroke-width="1" vector-effect="non-scaling-stroke"/>
+<g transform="translate(400 800) scale(1.18) translate(-400 -800)">
+<ellipse cx="400" cy="806" rx="130" ry="16" fill="#222120" opacity=".2" filter="url(#blur)"/>
+<rect x="382" y="476" width="36" height="26" fill="url(#g1)" stroke="#222120" stroke-opacity=".3" stroke-width="2"/>
+<path d="M398 388 H402 Q448 388 448 434 V434 Q448 480 402 480 H398 Q352 480 352 434 V434 Q352 388 398 388 Z" fill="url(#g2)"/>
+<path d="M398 388 H402 Q448 388 448 434 V434 Q448 480 402 480 H398 Q352 480 352 434 V434 Q352 388 398 388 Z" fill="none" stroke="#222120" stroke-opacity=".3" stroke-width="2"/>
+<line x1="371" y1="396" x2="371" y2="472" stroke="#fff" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+<path d="M305 786 V570 Q305 500 375 500 H425 Q495 500 495 570 V786 Q495 800 481 800 H319 Q305 800 305 786 Z" fill="url(#g4)" opacity=".8"/>
+<rect x="319" y="572" width="162" height="214" fill="url(#g5)" opacity=".85" clip-path="url(#c3)"/>
+<ellipse cx="400.0" cy="572" rx="79.0" ry="5" fill="#fff" opacity=".55" clip-path="url(#c3)"/>
+<rect x="305" y="778" width="190" height="22" fill="#fff" opacity=".45" clip-path="url(#c3)"/>
+<rect x="345" y="618" width="110" height="80" fill="#f9f7f2" stroke="#222120" stroke-opacity=".55" stroke-width="1.5"/>
+<text x="400.0" y="652" text-anchor="middle" font-family="Cormorant Garamond, Didot, Georgia, serif" font-size="15" letter-spacing="3.9" fill="#222120">HALDEN</text>
+<line x1="378" y1="663" x2="422" y2="663" stroke="#222120" stroke-opacity=".5" stroke-width="1"/>
+<text x="400.0" y="682" text-anchor="middle" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="7.6" letter-spacing="2.2" fill="#222120" fill-opacity=".75">DAMASK ROSE</text>
+<path d="M305 786 V570 Q305 500 375 500 H425 Q495 500 495 570 V786 Q495 800 481 800 H319 Q305 800 305 786 Z" fill="none" stroke="#222120" stroke-opacity=".3" stroke-width="2"/>
+<line x1="327" y1="518" x2="327" y2="772" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85" clip-path="url(#c3)"/>
+<line x1="481" y1="530" x2="481" y2="635" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55" clip-path="url(#c3)"/>
+</g>
+</svg>

@@ -23,7 +23,7 @@ function client() {
   };
 }
 const SHIP = { email: "s@example.com", firstName: "S", lastName: "T", address1: "1 St", city: "Austin", postalCode: "78701", country: "US" };
-// ATL-0001 Moon Jar is $185; ATL-0004 Porcelain Tea Cups are $58.
+// ATL-0001 Pale Iris is $185; ATL-0004 Pale Iris Travel Sprays are $58.
 const order = (call, items, discountCode, shippingMethod = "standard") =>
   call("POST", "/api/orders", { items, shipTo: SHIP, shippingMethod, discountCode });
 
@@ -120,7 +120,7 @@ test("a percentage code is taken off the subtotal, not shipping, and saved on th
 });
 
 test("free shipping is judged on the subtotal before the discount", async () => {
-  // $185 Moon Jar with 20% off is $148 of products, but standard shipping stays free.
+  // $185 Pale Iris with 20% off is $148 of products, but standard shipping stays free.
   const r = await order(shopper, [{ product_id: "ATL-0001", qty: 1 }], "SPRING20");
   assert.equal(r.body.order.shipping.price, 0);
   assert.equal(r.body.order.total, 148);

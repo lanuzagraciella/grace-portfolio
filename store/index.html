@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Objects for considered living. Ceramics, linen and home goods made in small batches.">
+<meta name="description" content="Small-batch perfume, composed and blended by hand. Floral, woody, citrus and amber fragrances in eau de parfum and extrait.">
 <meta name="theme-color" content="#f7f5f0">
-<title>Atelier — Objects for considered living</title>
+<title>Halden — Small-batch perfume</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@400;500&display=swap">
 <link rel="stylesheet" href="styles/tokens.css">
 <link rel="stylesheet" href="styles/main.css">
 </head>
@@ -27,12 +27,12 @@
           <span></span><span class="visually-hidden">Menu</span>
         </button>
         <a href="#shop" data-filter-link="all" aria-current="page">Shop</a>
-        <a href="#shop">Collections</a>
+        <a href="#families">Scent families</a>
         <a href="#">Journal</a>
         <a href="#">About</a>
       </div>
 
-      <a class="wordmark" href="#" aria-label="Atelier, home">Atelier</a>
+      <a class="wordmark" href="#" aria-label="Halden, home">Halden</a>
 
       <div class="nav__utility">
         <a class="hide-mobile" href="admin.html" data-admin-link hidden>Admin</a>
@@ -50,7 +50,7 @@
     <div class="container">
       <ul role="list">
         <li><a href="#shop" data-filter-link="all">Shop</a></li>
-        <li><a href="#shop">Collections</a></li>
+        <li><a href="#families">Scent families</a></li>
         <li><a href="#">Journal</a></li>
         <li><a href="#">About</a></li>
         <li><a href="#">Search</a></li>
@@ -67,24 +67,23 @@
   <section class="hero-wrap" aria-labelledby="hero-title">
   <div class="container hero">
     <div class="hero__copy">
-      <p class="eyebrow">Winter Edition — No. 04</p>
+      <p class="eyebrow">Winter 2026 — Edition No. 04</p>
 
       <div class="stack" style="--stack-space: var(--space-6)">
-        <h1 id="hero-title">Objects for <em>considered</em> living.</h1>
-        <p class="lead">Stoneware, linen and quiet essentials, made in small batches by hand and built to outlast the season.</p>
+        <h1 id="hero-title">Scent, <em>slowly</em> composed.</h1>
+        <p class="lead">Eaux de parfum and extraits blended by hand in batches of a few hundred bottles, then rested for eight weeks before they reach you.</p>
       </div>
 
       <div class="hero__meta">
-        <a class="btn" href="#shop">Explore the edit</a>
-        <a class="link eyebrow" href="#">Read the story</a>
+        <a class="btn" href="#shop">Shop the fragrances</a>
+        <a class="link eyebrow" href="#families">Find your scent family</a>
       </div>
     </div>
 
-    <div class="hero__media" role="img" aria-label="A porcelain vase on a pale plinth">
-      <div class="plinth"></div>
-      <div class="vessel"></div>
+    <div class="hero__media">
+      <img src="images/hero-pale-iris.svg" alt="A bottle of Pale Iris eau de parfum beside its travel spray, on a pale plinth" width="800" height="1000" fetchpriority="high">
       <div class="hero__caption eyebrow">
-        <span>Vessel 01</span><span>Glazed porcelain</span>
+        <span>Pale Iris</span><span>Eau de Parfum, 100 ml</span>
       </div>
     </div>
   </div>
@@ -95,27 +94,79 @@
     <div class="container">
       <header class="section-head">
         <div class="stack" style="--stack-space: var(--space-3)">
-          <p class="eyebrow">Winter Edition</p>
-          <h2 id="catalog-title">The collection</h2>
+          <p class="eyebrow">Winter 2026</p>
+          <h2 id="catalog-title">The fragrances</h2>
         </div>
         <p class="eyebrow muted" id="catalog-status" role="status" aria-live="polite">12 products</p>
       </header>
 
-      <div class="filters" id="catalog-filters" role="group" aria-label="Filter by category"></div>
+      <div class="filters" id="catalog-filters" role="group" aria-label="Filter by scent family"></div>
 
       <div class="catalog-grid" id="catalog-grid">
-        <noscript><p class="muted">Turn on JavaScript to browse the collection.</p></noscript>
+        <noscript><p class="muted">Turn on JavaScript to browse the fragrances.</p></noscript>
       </div>
+    </div>
+  </section>
+
+  <!-- =========================== Scent families =========================== -->
+  <section class="section" id="families" aria-labelledby="families-title">
+    <div class="container">
+      <header class="section-head">
+        <div class="stack" style="--stack-space: var(--space-3)">
+          <p class="eyebrow">A guide</p>
+          <h2 id="families-title">Find your scent family</h2>
+        </div>
+        <p class="muted section-head__note">Most people return to the same family again and again. Start with the one that sounds like you, then explore its neighbours.</p>
+      </header>
+
+      <ul class="families" role="list">
+        <li class="family family--floral">
+          <a href="#shop" data-filter-link="floral">
+            <span class="family__swatch" aria-hidden="true"></span>
+            <span class="eyebrow muted">i. Soft and luminous</span>
+            <h3 class="family__name">Floral</h3>
+            <p class="muted">Iris, rose and white flowers. Powdery or creamy, close to the skin.</p>
+            <span class="family__cta eyebrow">Shop floral</span>
+          </a>
+        </li>
+        <li class="family family--woody">
+          <a href="#shop" data-filter-link="woody">
+            <span class="family__swatch" aria-hidden="true"></span>
+            <span class="eyebrow muted">ii. Dry and grounding</span>
+            <h3 class="family__name">Woody</h3>
+            <p class="muted">Cedar, vetiver and hinoki. Calm, quiet and good in every season.</p>
+            <span class="family__cta eyebrow">Shop woody</span>
+          </a>
+        </li>
+        <li class="family family--citrus">
+          <a href="#shop" data-filter-link="citrus">
+            <span class="family__swatch" aria-hidden="true"></span>
+            <span class="eyebrow muted">iii. Bright and clean</span>
+            <h3 class="family__name">Citrus</h3>
+            <p class="muted">Bergamot, yuzu and neroli. Fresh from the first spray, made for daytime.</p>
+            <span class="family__cta eyebrow">Shop citrus</span>
+          </a>
+        </li>
+        <li class="family family--amber">
+          <a href="#shop" data-filter-link="amber">
+            <span class="family__swatch" aria-hidden="true"></span>
+            <span class="eyebrow muted">iv. Warm and resinous</span>
+            <h3 class="family__name">Amber</h3>
+            <p class="muted">Labdanum, vanilla and tonka. Deep, enveloping and long-lasting.</p>
+            <span class="family__cta eyebrow">Shop amber</span>
+          </a>
+        </li>
+      </ul>
     </div>
   </section>
 
   <!-- ============================ Statement ============================= -->
   <section class="section">
     <div class="container grid">
-      <p class="eyebrow md:span-4">The studio</p>
+      <p class="eyebrow md:span-4">The house</p>
       <div class="stack md:span-8" style="--stack-space: var(--space-6)">
-        <p class="statement">Fewer things, made well, kept for a lifetime.</p>
-        <p class="muted">We work with a small circle of makers across Portugal, Japan and the Pacific Northwest. Every piece is produced in limited runs, finished by hand, and chosen to sit quietly in a room for decades rather than seasons.</p>
+        <p class="statement">A scent should arrive <em>quietly</em> and stay all day.</p>
+        <p class="muted">Every Halden fragrance is composed by our in-house perfumer and blended in our studio in batches of a few hundred bottles. We work with high concentrations of natural absolutes, rest each blend before bottling, and fill every flacon by hand.</p>
       </div>
     </div>
   </section>
@@ -124,47 +175,26 @@
   <section class="section">
     <div class="container">
       <header class="section-head">
-        <h2>Our principles</h2>
-        <a class="link eyebrow" href="#">About the studio</a>
+        <h2>How we make them</h2>
+        <a class="link eyebrow" href="#">About the house</a>
       </header>
 
       <div class="principles">
         <article class="stack">
           <span class="principles__num">i.</span>
-          <h3>Material first</h3>
-          <p class="muted">Natural clays, undyed flax and solid timber, sourced as close to the workshop as we can.</p>
+          <h3>Natural absolutes</h3>
+          <p class="muted">Orris butter, rose otto and Haitian vetiver at generous concentrations, balanced with a few modern molecules for lift and longevity.</p>
         </article>
         <article class="stack">
           <span class="principles__num">ii.</span>
-          <h3>Small batches</h3>
-          <p class="muted">Each run is limited to what our makers can finish properly, so nothing sits in a warehouse.</p>
+          <h3>Eight weeks at rest</h3>
+          <p class="muted">Each blend macerates in steel before it is filtered and bottled, so the notes knit together and wear longer on skin.</p>
         </article>
         <article class="stack">
           <span class="principles__num">iii.</span>
-          <h3>Made to last</h3>
-          <p class="muted">We repair what we sell. Every object carries a lifetime care promise.</p>
+          <h3>Bottles to keep</h3>
+          <p class="muted">Heavy glass flacons and solid caps, made to sit on a dresser for years and to be refilled rather than replaced.</p>
         </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===================== Layout reference (dev only) ==================== -->
-  <section class="section" aria-labelledby="scale-title">
-    <div class="container grid">
-      <div class="stack md:span-4" style="--stack-space: var(--space-4)">
-        <p class="eyebrow">System</p>
-        <h2 id="scale-title">Spacing scale</h2>
-        <p class="muted">A 4px base on an 8px rhythm. Section padding, page margins and gutters scale fluidly between mobile and desktop. Remove this block before launch.</p>
-      </div>
-      <div class="scale md:span-7 md:start-8" aria-hidden="true">
-        <div class="scale__row"><span>--space-2</span><span class="muted">8</span><span class="scale__bar" style="width: var(--space-2)"></span></div>
-        <div class="scale__row"><span>--space-4</span><span class="muted">16</span><span class="scale__bar" style="width: var(--space-4)"></span></div>
-        <div class="scale__row"><span>--space-5</span><span class="muted">24</span><span class="scale__bar" style="width: var(--space-5)"></span></div>
-        <div class="scale__row"><span>--space-6</span><span class="muted">32</span><span class="scale__bar" style="width: var(--space-6)"></span></div>
-        <div class="scale__row"><span>--space-7</span><span class="muted">48</span><span class="scale__bar" style="width: var(--space-7)"></span></div>
-        <div class="scale__row"><span>--space-8</span><span class="muted">64</span><span class="scale__bar" style="width: var(--space-8)"></span></div>
-        <div class="scale__row"><span>--space-9</span><span class="muted">96</span><span class="scale__bar" style="width: var(--space-9)"></span></div>
-        <div class="scale__row"><span>--space-10</span><span class="muted">128</span><span class="scale__bar" style="width: var(--space-10)"></span></div>
       </div>
     </div>
   </section>
@@ -176,30 +206,30 @@
   <div class="container">
     <div class="grid">
       <div class="stack md:span-4" style="--stack-space: var(--space-4)">
-        <a class="wordmark" href="#">Atelier</a>
-        <p class="muted">Objects for considered living.</p>
+        <a class="wordmark" href="#">Halden</a>
+        <p class="muted">Small-batch perfume, composed and bottled by hand.</p>
       </div>
       <nav class="md:span-4" aria-label="Footer: shop">
         <p class="eyebrow" style="margin-bottom: var(--space-4)">Shop</p>
         <ul role="list">
-          <li><a href="#shop" data-filter-link="ceramics">Ceramics</a></li>
-          <li><a href="#shop" data-filter-link="linen">Linen</a></li>
-          <li><a href="#shop" data-filter-link="glassware">Glassware</a></li>
-          <li><a href="#shop" data-filter-link="home">Home</a></li>
+          <li><a href="#shop" data-filter-link="floral">Floral</a></li>
+          <li><a href="#shop" data-filter-link="woody">Woody</a></li>
+          <li><a href="#shop" data-filter-link="citrus">Citrus</a></li>
+          <li><a href="#shop" data-filter-link="amber">Amber</a></li>
         </ul>
       </nav>
-      <nav class="md:span-4" aria-label="Footer: studio">
-        <p class="eyebrow" style="margin-bottom: var(--space-4)">Studio</p>
+      <nav class="md:span-4" aria-label="Footer: the house">
+        <p class="eyebrow" style="margin-bottom: var(--space-4)">The house</p>
         <ul role="list">
           <li><a href="#">About</a></li>
           <li><a href="#">Journal</a></li>
-          <li><a href="#">Care &amp; repairs</a></li>
+          <li><a href="#">Wearing &amp; storing perfume</a></li>
           <li><a href="#">Contact</a></li>
         </ul>
       </nav>
     </div>
     <div class="footer__base">
-      <span>&copy; <span id="year">2026</span> Atelier</span>
+      <span>&copy; <span id="year">2026</span> Halden</span>
       <span>Shipping &amp; returns · Privacy · Terms</span>
     </div>
   </div>

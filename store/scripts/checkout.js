@@ -348,7 +348,7 @@
       if (i === cur) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
     });
     summary.hidden = name === "empty";
-    document.title = ({ shipping: "Shipping", review: "Review order", confirmed: "Order received", empty: "Your bag is empty" })[name] + " — Atelier";
+    document.title = ({ shipping: "Shipping", review: "Review order", confirmed: "Order received", empty: "Your bag is empty" })[name] + " — Halden";
   }
 
   var firstRoute = true;
