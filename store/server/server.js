@@ -6,7 +6,9 @@
 //   DB_FILE=server/var/atelier.db
 //   SECURE_COOKIES=1     set when served over HTTPS (adds the Secure flag to the session cookie)
 //   PUBLIC_URL=https://shop.example.com   where customers reach the site (Stripe's return URL);
-//                        defaults to the address the request came in on
+//                        defaults to RENDER_EXTERNAL_URL on Render, else the address the request came in on
+//   ADMIN_EMAIL, ADMIN_PASSWORD (optional ADMIN_NAME)
+//                        make sure this admin account exists at startup (for hosts with no shell)
 //   STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET
 //                        Stripe test keys. Without them, checkout runs in demo payment mode.
 const http = require("http");
@@ -56,7 +58,7 @@ const SECURITY_HEADERS = {
 function createServer({
   dbFile = process.env.DB_FILE || path.join(__dirname, "var", "atelier.db"),
   secureCookies = process.env.SECURE_COOKIES === "1",
-  publicUrl = process.env.PUBLIC_URL || "",
+  publicUrl = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "", // Render sets RENDER_EXTERNAL_URL
   payments: paymentOptions = {},
   unpaidOrders = false // test suite only: lets POST /api/orders create an order without payment
 } = {}) {
@@ -388,6 +390,19 @@ if (require.main === module) {
   const port = Number(process.env.PORT) || 3000;
   const host = process.env.HOST || "127.0.0.1";
   const server = createServer();
+  // Hosts without a shell (such as Render's free plan) can't run `npm run admin`. Setting
+  // ADMIN_EMAIL and ADMIN_PASSWORD makes sure that account exists and is an admin at startup.
+  // An existing account is promoted; its password is left as it is.
+  if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
+    const { errors, values } = auth.validateSignup({ name: process.env.ADMIN_NAME || "Store admin", email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
+    if (Object.keys(errors).length) console.error("ADMIN_EMAIL / ADMIN_PASSWORD ignored:", Object.values(errors).join(" "));
+    else {
+      const db = server.locals.db;
+      const created = auth.createUser(db, values);
+      db.prepare("UPDATE users SET role = 'admin' WHERE email = ? COLLATE NOCASE").run(values.email);
+      console.log(`Admin account ${created ? "created" : "ready"}: ${values.email}`);
+    }
+  }
   server.listen(port, host, () => {
     console.log(`Halden store running at http://${host === "0.0.0.0" ? "localhost" : host}:${port}`);
     console.log(server.paymentMode === "stripe"

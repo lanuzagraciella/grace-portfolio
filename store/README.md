@@ -222,3 +222,22 @@ Orders show how they were paid: "Paid · Stripe" or "Paid · Demo" in the admin 
    - Set its status to Shipped, then Delivered.
    - The promo's use count goes up by one, and the stock drops by the quantities ordered.
 9. **Check the status:** reload the customer's order history. The status now reads Delivered.
+
+## Hosting on Render
+
+Create a **Web Service** from this repository with these settings:
+- **Root Directory:** `store`
+- **Build Command:** `npm install` (there are no dependencies, so it finishes at once)
+- **Start Command:** `npm start`
+
+Set these environment variables:
+
+| Variable | Value |
+|---|---|
+| `NODE_VERSION` | `22` |
+| `HOST` | `0.0.0.0` |
+| `SECURE_COOKIES` | `1` |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | This account is created as an admin at startup, because the free plan has no shell for `npm run admin`. |
+
+- **Defaults:** Render sets `PORT` and `RENDER_EXTERNAL_URL` itself.
+- **Data on the free plan:** the free plan has no persistent disk, so the SQLite database starts empty again after each deploy or restart. The free plan also sleeps when idle. For data that stays, add a persistent disk (paid) and point `DB_FILE` at it.
