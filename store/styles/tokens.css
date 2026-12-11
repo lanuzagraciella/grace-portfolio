@@ -21,6 +21,7 @@
 
   /* ---- Rules (dividers) ---------------------------------------------------- */
   --rule-width: 1px;
+  --tap-target: 2.75rem; /* 44px: the smallest size for anything you can tap or type into */
   --rule: var(--rule-width) solid var(--color-rule);
 
   /* ---- Typography --------------------------------------------------------- */

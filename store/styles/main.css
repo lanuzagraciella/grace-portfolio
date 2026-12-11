@@ -456,12 +456,13 @@ hr {
 .pill[aria-pressed="true"] { background: var(--charcoal); color: var(--porcelain); }
 .pill__count { font-size: var(--text-xs); opacity: 0.6; font-variant-numeric: tabular-nums; }
 
-/* Grid: 2 columns on phones, 3 on tablets, 4 on desktop */
+/* Grid: 1 column on phones, 2 on large phones and small tablets, 3 on tablets, 4 on desktop */
 .catalog-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-7) var(--gutter);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8) var(--gutter);
 }
+@media (min-width: 40rem) { .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-7) var(--gutter); } }
 @media (min-width: 48rem) { .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 75rem) { .catalog-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
@@ -511,7 +512,8 @@ hr {
 .card__actions .btn { width: 100%; min-height: 2.75rem; }
 .card__body > .eyebrow + .card__row { margin-top: calc(var(--space-1) * -1); }
 .card__row { margin-bottom: var(--space-3); }
-@media (max-width: 29.99rem) {
+/* Two narrow cards side by side (large phones): stack title and price. */
+@media (min-width: 40rem) and (max-width: 47.99rem) {
   .card__row { flex-direction: column; gap: var(--space-1); }
   .card__actions .btn { padding-inline: var(--space-3); }
 }
@@ -1179,3 +1181,59 @@ html.has-modal { overflow: hidden; }
 .promo-code { font-weight: 500; letter-spacing: 0.08em; }
 .status--off { border-color: var(--porcelain-shade); color: var(--color-muted); }
 .promo-row.is-inactive .promo-code, .promo-row.is-inactive .cell__main { color: var(--color-muted); }
+
+/* 22. Touch targets ----------------------------------------------------------------
+   Everything you can tap or type into is at least 44 × 44px (--tap-target) on every screen.
+   Text-style controls keep their look; only their tappable box grows. */
+.btn,
+.inv__save,
+.pill,
+.status-select,
+.inv__input,
+.stepper__input,
+.promo__input,
+.promo__apply { min-height: var(--tap-target); }
+
+.link-button,
+.detail__close {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: var(--tap-target); min-width: var(--tap-target);
+}
+.link-button[hidden] { display: none; }
+
+/* Header links, the wordmark, account and bag buttons */
+.nav__primary a,
+.nav__utility a,
+.nav__bag,
+.wordmark { display: inline-flex; align-items: center; min-height: var(--tap-target); }
+.nav__account { justify-content: center; min-width: var(--tap-target); }
+/* Short words like "Shop" get 5px either side, cancelled by negative margins so spacing is unchanged;
+   the hover underline stays the width of the word. */
+.nav__primary a, .nav__utility a:not(.nav__account) { padding-inline: 5px; margin-inline: -5px; }
+.nav__primary a::after, .nav__utility a:not(.nav__account)::after { left: 5px; right: 5px; }
+.nav__primary a[hidden], .nav__utility a[hidden] { display: none; }
+.checkout-header .nav__primary a { display: inline-flex; }
+@media (max-width: 63.99rem) {
+  .nav__primary a, .nav__utility .hide-mobile { display: none; }
+  .checkout-header .nav__primary a { display: inline-flex; }
+}
+
+/* Quantity stepper */
+.stepper { height: calc(var(--tap-target) + 2 * var(--rule-width)); } /* 44px inside the border */
+.stepper__btn { width: var(--tap-target); }
+
+/* Inline text links: 12px of extra padding above and below makes the tap area 44px tall,
+   and matching negative margins keep the layout and underline exactly where they were. */
+.link {
+  padding-block: 14px 16px;
+  margin-block: -14px;
+  background-position: 0 calc(100% - 14px);
+}
+.link:hover { background-position: 100% calc(100% - 14px); }
+
+/* Admin inventory inputs: the "$" sits in the middle of the taller field */
+.inv__prefix { top: 50%; }
+
+/* Checkboxes: the whole label is the target */
+.check { min-height: var(--tap-target); }
+

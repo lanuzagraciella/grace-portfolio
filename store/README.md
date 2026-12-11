@@ -79,6 +79,13 @@ Settings (environment variables): `PORT` (default 3000), `HOST` (default 127.0.0
 
 The "Spacing scale" section and the CSS vase in the hero are placeholders. Remove the section before launch and replace the vase with real photography.
 
+## Phones and tablets
+- **Navigation:** below 1024px (`64rem`) the header collapses to a hamburger. The menu closes when you tap one of its links, tap outside the header, press Escape, or widen the window past 1024px.
+- **Catalog grid:** 1 column on phones, 2 from 640px (`40rem`), 3 from 768px (`48rem`), 4 from 1200px (`75rem`).
+- **Tap targets:** every button, link-button, form input, stepper, pill and header link is at least 44×44px (`--tap-target` in `tokens.css`, applied in section 22 of `main.css`). Inline text links (`.link`) get invisible vertical padding so their hit area reaches 44px without shifting the layout.
+- **Admin tables:** orders, inventory and promo tables scroll sideways on phones rather than squashing their columns.
+- These changes are front end only. No database, order or authentication code was touched.
+
 ## Cart and checkout
 - **Storage:** the cart lives in `localStorage` under `atelier.cart.v1`, so it survives refreshes and stays in sync across tabs. Only product IDs and quantities are stored. Prices, names and stock always come from the current product data, so a saved cart can't show an old price. If a product sells out while it's in someone's bag, it's removed and the bag says why.
 - **Stock limits:** quantities can't go above `stock_count`. Sold-out products can't be added.
