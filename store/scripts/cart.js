@@ -252,7 +252,8 @@
       applied.hidden = !p;
       if (p) {
         wrap.querySelector(".promo__tag").textContent = p.code;
-        wrap.querySelector(".promo__label-text").textContent = p.label;
+        wrap.querySelector(".promo__label-text").textContent = p.label +
+          (p.expires_at ? " · ends " + new Date(p.expires_at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
       }
       var shortfall = Cart.promoShortfall();
       var text = err || (p && shortfall ? "Add " + Cart.formatExact(shortfall) + " more to use this code." : "");

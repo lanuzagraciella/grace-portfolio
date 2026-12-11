@@ -126,7 +126,7 @@ function createServer({ dbFile = process.env.DB_FILE || path.join(__dirname, "va
       const body = (await readJson(req)) || {};
       if (auth.rateLimited("promo:" + ip, 30)) return json(res, 429, { error: "Too many attempts. Try again in a few minutes." });
       try {
-        return json(res, 200, { discount: discounts.publicRule(discounts.lookup(db, body.code)) });
+        return json(res, 200, { discount: discounts.publicRule(discounts.lookup(db, body.code, user && user.id)) });
       } catch (err) {
         if (err instanceof discounts.DiscountError) return json(res, err.status, { error: err.message, reason: err.reason });
         throw err;

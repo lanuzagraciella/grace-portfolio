@@ -5,6 +5,7 @@
   var money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
   var money0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
   var dateFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  var dayFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
   var timeFmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
   var STATUS_LABELS = { processing: "Processing", shipped: "Shipped", delivered: "Delivered" };
   var STATUSES = ["processing", "shipped", "delivered"];
@@ -387,17 +388,26 @@
   }
 
   function promoRow(d) {
-    var tr = el("tr", "promo-row" + (d.active ? "" : " is-inactive"));
+    var tr = el("tr", "promo-row" + (d.state === "active" ? "" : " is-inactive"));
     tr.dataset.id = d.id;
     var c1 = el("td");
     c1.append(el("span", "cell__main promo-code", d.code), el("span", "cell__sub muted", "Created " + dateFmt.format(new Date(d.created_at))));
     var c2 = el("td");
     c2.appendChild(el("span", "cell__main", d.kind === "percent" ? d.percent_off + "% off" : (Number.isInteger(d.amount_off) ? money0 : money).format(d.amount_off) + " off"));
     c2.appendChild(el("span", "cell__sub muted", d.min_subtotal ? "Orders of " + money0.format(d.min_subtotal) + " or more" : "Any order"));
-    var c3 = el("td", "num", String(d.uses));
+    var cLimits = el("td");
+    var ended = d.expires_at && new Date(d.expires_at) <= new Date();
+    cLimits.appendChild(el("span", "cell__main", d.expires_at ? (ended ? "Ended " : "Ends ") + dayFmt.format(new Date(d.expires_at)) : "No end date"));
+    var caps = [];
+    if (d.max_uses) caps.push(d.max_uses.toLocaleString("en-US") + " uses in total");
+    if (d.max_uses_per_customer) caps.push(d.max_uses_per_customer === 1 ? "Once per customer" : d.max_uses_per_customer + " per customer");
+    cLimits.appendChild(el("span", "cell__sub muted", caps.length ? caps.join(" · ") : "No usage limit"));
+    var c3 = el("td", "num", d.max_uses ? d.uses + " of " + d.max_uses.toLocaleString("en-US") : String(d.uses));
     var c4 = el("td", "num", money.format(d.total_discount));
     var c5 = el("td");
-    c5.appendChild(el("span", "status " + (d.active ? "status--ok" : "status--off"), d.active ? "Active" : "Inactive"));
+    var STATE = { active: ["Active", "status--ok"], inactive: ["Inactive", "status--off"], expired: ["Expired", "status--off"], used_up: ["Used up", "status--off"] };
+    var st = STATE[d.state] || STATE.inactive;
+    c5.appendChild(el("span", "status " + st[1], st[0]));
     var c6 = el("td", "inv__actions");
     var btn = el("button", d.active ? "btn btn--ghost inv__save" : "btn inv__save", d.active ? "Deactivate" : "Activate");
     btn.type = "button";
@@ -417,7 +427,7 @@
       }).catch(handle);
     });
     c6.append(btn, note);
-    tr.append(c1, c2, c3, c4, c5, c6);
+    tr.append(c1, c2, cLimits, c3, c4, c5, c6);
     return tr;
   }
 
@@ -453,9 +463,12 @@
     if (msg) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
     if (ids) input.setAttribute("aria-describedby", ids); else input.removeAttribute("aria-describedby");
   }
-  ["code", "value", "min_subtotal"].forEach(function (n) {
+  var PROMO_FIELDS = ["code", "value", "min_subtotal", "expires_at", "max_uses", "max_uses_per_customer"];
+  PROMO_FIELDS.forEach(function (n) {
     promoForm.elements[n].addEventListener("input", function () { promoError(n, ""); $("pc-note").textContent = ""; });
   });
+  // The earliest end date is today.
+  (function () { var t = new Date(); $("pc-expires").min = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0"); })();
 
   promoForm.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -469,31 +482,45 @@
     if (kind() === "percent") { if (!/^\d+$/.test(value) || +value < 1 || +value > 100) errs.value = "Enter a whole percentage from 1 to 100."; }
     else if (!/^\d+(\.\d{1,2})?$/.test(value) || +value <= 0) errs.value = "Enter an amount like 20 or 12.50.";
     if (min && !/^\d+(\.\d{1,2})?$/.test(min)) errs.min_subtotal = "Enter an amount like 100, or leave it empty.";
-    ["code", "value", "min_subtotal"].forEach(function (n) { promoError(n, errs[n] || ""); });
-    var first = ["code", "value", "min_subtotal"].filter(function (n) { return errs[n]; })[0];
+    // "Ends on" is a calendar day: the code works until 23:59:59 that day in the admin's time zone.
+    var expires = null, day = f.expires_at.value;
+    if (day) {
+      var parts = day.split("-").map(Number);
+      var end = new Date(parts[0], parts[1] - 1, parts[2], 23, 59, 59, 999);
+      if (isNaN(end) || end <= new Date()) errs.expires_at = "Choose today or a later date.";
+      else expires = end.toISOString();
+    }
+    var maxUses = f.max_uses.value.trim(), perCustomer = f.max_uses_per_customer.value.trim();
+    if (maxUses && (!/^\d+$/.test(maxUses) || +maxUses < 1)) errs.max_uses = "Enter a whole number like 100, or leave it empty.";
+    if (perCustomer && (!/^\d+$/.test(perCustomer) || +perCustomer < 1)) errs.max_uses_per_customer = "Enter a whole number like 1, or leave it empty.";
+    else if (perCustomer && maxUses && +perCustomer > +maxUses) errs.max_uses_per_customer = "Can't be more than the total uses.";
+    PROMO_FIELDS.forEach(function (n) { promoError(n, errs[n] || ""); });
+    var first = PROMO_FIELDS.filter(function (n) { return errs[n]; })[0];
     if (first) { f[first].focus(); return; }
 
     var submit = $("pc-submit");
     submit.disabled = true;
     $("pc-note").textContent = "Creating…";
     Auth.api("POST", "/api/admin/discounts", {
-      code: code, kind: kind(), value: Number(value), min_subtotal: min ? Number(min) : 0, active: f.active.checked
+      code: code, kind: kind(), value: Number(value), min_subtotal: min ? Number(min) : 0, active: f.active.checked,
+      expires_at: expires, max_uses: maxUses ? Number(maxUses) : null, max_uses_per_customer: perCustomer ? Number(perCustomer) : null
     }).then(guard).then(function (r) {
       submit.disabled = false;
       if (!r.ok) {
         $("pc-note").textContent = "";
         var fe = r.data.fields || {};
         Object.keys(fe).forEach(function (n) { if (promoForm.elements[n]) promoError(n, fe[n]); });
-        var bad = ["code", "value", "min_subtotal"].filter(function (n) { return fe[n]; })[0];
+        var bad = PROMO_FIELDS.filter(function (n) { return fe[n]; })[0];
         if (bad) f[bad].focus(); else showError(r.data.error || "Couldn't create that code.");
         return;
       }
       state.promos.unshift(r.data.discount);
       state.promos.sort(function (a, b) { return (b.active - a.active) || (a.created_at < b.created_at ? 1 : -1); });
+      $("pc-note").textContent = "";
       renderPromos();
       $("pc-note").textContent = r.data.discount.code + " created" + (r.data.discount.active ? " and active." : ", inactive.");
       say($("pc-note").textContent);
-      f.code.value = ""; f.value.value = ""; f.min_subtotal.value = "";
+      PROMO_FIELDS.forEach(function (n) { f[n].value = ""; });
       f.code.focus();
     }).catch(handle);
   });

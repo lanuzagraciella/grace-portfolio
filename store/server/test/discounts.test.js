@@ -87,7 +87,7 @@ test("admins create percentage and fixed codes; bad input gets field errors", as
 test("shoppers can check a code: valid, unknown, and deactivated each get a clear answer", async () => {
   const ok = await guest("POST", "/api/discounts/validate", { code: " spring20 " });
   assert.equal(ok.status, 200);
-  assert.deepEqual(ok.body.discount, { code: "SPRING20", kind: "percent", percent_off: 20, amount_off: null, min_subtotal: 0, label: "20% off" });
+  assert.deepEqual(ok.body.discount, { code: "SPRING20", kind: "percent", percent_off: 20, amount_off: null, min_subtotal: 0, expires_at: null, label: "20% off" });
 
   const unknown = await guest("POST", "/api/discounts/validate", { code: "NOPE" });
   assert.equal(unknown.status, 404);
@@ -198,6 +198,88 @@ test("admin list counts uses and savings; summary reports discounts", async () =
   // Admin orders show the code too.
   const orders = (await boss("GET", "/api/admin/orders")).body.orders;
   assert.equal(orders.filter((o) => o.discount).length, 4);
+});
+
+test("expiry dates: validated on create, and an expired code is refused with a clear message", async () => {
+  const past = await boss("POST", "/api/admin/discounts", { code: "OLD10", kind: "percent", value: 10, expires_at: "2020-01-01T00:00:00Z" });
+  assert.equal(past.status, 400);
+  assert.equal(past.body.fields.expires_at, "Choose a date in the future.");
+  assert.equal((await boss("POST", "/api/admin/discounts", { code: "OLD10", kind: "percent", value: 10, expires_at: "soon" })).body.fields.expires_at, "Enter a valid date.");
+
+  const soon = new Date(Date.now() + 86400000).toISOString();
+  const r = await boss("POST", "/api/admin/discounts", { code: "WEEKEND15", kind: "percent", value: 15, expires_at: soon });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.discount.expires_at, soon);
+  assert.equal(r.body.discount.state, "active");
+  const ok = await guest("POST", "/api/discounts/validate", { code: "weekend15" });
+  assert.equal(ok.body.discount.expires_at, soon);
+
+  // Time passes: move the expiry into the past.
+  db.prepare("UPDATE discounts SET expires_at = ? WHERE code = 'WEEKEND15'").run(new Date(Date.now() - 1000).toISOString());
+  const v = await guest("POST", "/api/discounts/validate", { code: "weekend15" });
+  assert.equal(v.status, 422);
+  assert.equal(v.body.reason, "expired");
+  assert.equal(v.body.error, "“WEEKEND15” has expired.");
+  const o = await order(shopper, [{ product_id: "ATL-0004", qty: 1 }], "WEEKEND15");
+  assert.equal(o.status, 409);
+  assert.equal(o.body.fields.promo_reason, "expired");
+  const row = (await boss("GET", "/api/admin/discounts")).body.discounts.find((d) => d.code === "WEEKEND15");
+  assert.equal(row.state, "expired");
+  assert.equal(row.active, true); // still switched on, but past its date
+});
+
+test("total usage limit: the code stops once it has been used that many times", async () => {
+  const r = await boss("POST", "/api/admin/discounts", { code: "FIRST2", kind: "fixed", value: 5, max_uses: 2 });
+  assert.equal(r.status, 201);
+  assert.equal(r.body.discount.max_uses, 2);
+  const other = client();
+  await other("POST", "/api/auth/signup", { name: "Other", email: "other@example.com", password: "other password" });
+
+  assert.equal((await order(shopper, [{ product_id: "ATL-0004", qty: 1 }], "FIRST2")).status, 201);
+  assert.equal((await order(other, [{ product_id: "ATL-0004", qty: 1 }], "FIRST2")).status, 201);
+  const third = await order(other, [{ product_id: "ATL-0004", qty: 1 }], "FIRST2");
+  assert.equal(third.status, 409);
+  assert.equal(third.body.error, "“FIRST2” has reached its usage limit.");
+  const v = await guest("POST", "/api/discounts/validate", { code: "first2" });
+  assert.equal(v.status, 422);
+  assert.equal(v.body.reason, "limit");
+  const row = (await boss("GET", "/api/admin/discounts")).body.discounts.find((d) => d.code === "FIRST2");
+  assert.equal(row.uses, 2);
+  assert.equal(row.state, "used_up");
+});
+
+test("per-customer limit: each customer can use the code that many times", async () => {
+  const r = await boss("POST", "/api/admin/discounts", { code: "WELCOME", kind: "percent", value: 10, max_uses_per_customer: 1 });
+  assert.equal(r.status, 201);
+  const newcomer = client();
+  await newcomer("POST", "/api/auth/signup", { name: "New", email: "new@example.com", password: "new password 1" });
+
+  assert.equal((await newcomer("POST", "/api/discounts/validate", { code: "welcome" })).status, 200);
+  assert.equal((await order(newcomer, [{ product_id: "ATL-0004", qty: 1 }], "WELCOME")).status, 201);
+  // Second time: refused at checkout, and the check also tells a signed-in customer up front.
+  const again = await order(newcomer, [{ product_id: "ATL-0004", qty: 1 }], "WELCOME");
+  assert.equal(again.status, 409);
+  assert.equal(again.body.error, "You've already used “WELCOME”. It can be used once per customer.");
+  assert.equal(again.body.fields.promo_reason, "customer_limit");
+  assert.equal((await newcomer("POST", "/api/discounts/validate", { code: "welcome" })).status, 422);
+  // Other customers are unaffected; a guest can't be checked until they sign in.
+  assert.equal((await shopper("POST", "/api/discounts/validate", { code: "welcome" })).status, 200);
+  assert.equal((await guest("POST", "/api/discounts/validate", { code: "welcome" })).status, 200);
+  assert.equal((await order(shopper, [{ product_id: "ATL-0004", qty: 1 }], "WELCOME")).status, 201);
+});
+
+test("limit fields are validated", async () => {
+  const cases = [
+    [{ max_uses: 0 }, "max_uses"], [{ max_uses: 2.5 }, "max_uses"], [{ max_uses: "10" }, "max_uses"],
+    [{ max_uses_per_customer: -1 }, "max_uses_per_customer"],
+    [{ max_uses: 1, max_uses_per_customer: 2 }, "max_uses_per_customer"]
+  ];
+  for (const [extra, field] of cases) {
+    const r = await boss("POST", "/api/admin/discounts", { code: "LIMITS1", kind: "percent", value: 5, ...extra });
+    assert.equal(r.status, 400, JSON.stringify(extra));
+    assert.ok(r.body.fields[field], JSON.stringify(extra));
+  }
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM discounts WHERE code = 'LIMITS1'").get().n, 0);
 });
 
 test("checking codes is rate limited", async () => {

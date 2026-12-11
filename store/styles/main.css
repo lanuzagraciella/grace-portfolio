@@ -1150,7 +1150,8 @@ html.has-modal { overflow: hidden; }
 /* Admin: create a promo code */
 .promo-create { display: grid; gap: var(--space-5); padding: var(--space-6); margin-bottom: var(--space-7); background: var(--color-surface); }
 .promo-create__grid { display: grid; gap: var(--space-5); grid-template-columns: 1fr; }
-@media (min-width: 48rem) { .promo-create__grid { grid-template-columns: 1.2fr 1.3fr 0.8fr 0.9fr; align-items: start; } }
+@media (min-width: 40rem) { .promo-create__grid { grid-template-columns: 1fr 1fr; align-items: start; } }
+@media (min-width: 72rem) { .promo-create__grid { grid-template-columns: 1.2fr 1.3fr 0.8fr 0.9fr; } }
 .promo-create .field { grid-column: auto; }
 .promo-create__code { text-transform: uppercase; letter-spacing: 0.08em; }
 .promo-create__kind { border: 0; padding: 0; margin: 0; min-width: 0; }

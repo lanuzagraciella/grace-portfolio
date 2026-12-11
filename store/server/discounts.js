@@ -29,6 +29,7 @@ function publicRule(row) {
     percent_off: row.kind === "percent" ? row.percent_off : null,
     amount_off: row.kind === "fixed" ? row.amount_off_cents / 100 : null,
     min_subtotal: row.min_subtotal_cents / 100,
+    expires_at: row.expires_at || null,
     label: label(row)
   };
 }
@@ -41,19 +42,41 @@ function amountFor(row, subtotalCents) {
   return Math.min(row.amount_off_cents, subtotalCents);
 }
 
-// Finds an active code, or throws a DiscountError with a message a shopper can act on.
-function lookup(db, rawCode) {
+// How many orders have used a code, overall and by one customer.
+function usage(db, code, userId) {
+  const total = db.prepare("SELECT COUNT(*) AS n FROM orders WHERE discount_code = ? COLLATE NOCASE").get(code).n;
+  const mine = userId ? db.prepare("SELECT COUNT(*) AS n FROM orders WHERE discount_code = ? COLLATE NOCASE AND user_id = ?").get(code, userId).n : 0;
+  return { total, mine };
+}
+
+// Finds a usable code, or throws a DiscountError with a message a shopper can act on.
+// The per-customer limit can only be checked for a signed-in customer (pass userId); orders
+// always have one, so it is always enforced when an order is placed.
+function lookup(db, rawCode, userId, now = Date.now()) {
   const code = normalizeCode(rawCode);
   if (!code) throw new DiscountError(400, "Enter a promo code.", "empty");
   const row = code.length <= 32 ? db.prepare("SELECT * FROM discounts WHERE code = ?").get(code) : null;
   if (!row) throw new DiscountError(404, `“${code.slice(0, 32)}” isn't a valid promo code. Check the spelling and try again.`, "unknown");
   if (!row.active) throw new DiscountError(422, `“${row.code}” is no longer active.`, "inactive");
+  if (row.expires_at && Date.parse(row.expires_at) <= now) throw new DiscountError(422, `“${row.code}” has expired.`, "expired");
+  if (row.max_uses != null || row.max_uses_per_customer != null) {
+    const used = usage(db, row.code, userId);
+    if (row.max_uses != null && used.total >= row.max_uses) {
+      throw new DiscountError(422, `“${row.code}” has reached its usage limit.`, "limit");
+    }
+    if (userId && row.max_uses_per_customer != null && used.mine >= row.max_uses_per_customer) {
+      throw new DiscountError(422, row.max_uses_per_customer === 1
+        ? `You've already used “${row.code}”. It can be used once per customer.`
+        : `You've already used “${row.code}” ${used.mine} times, the most allowed per customer.`, "customer_limit");
+    }
+  }
   return row;
 }
 
-// Used when an order is placed: the code must be active and the bag must meet its minimum.
-function resolve(db, rawCode, subtotalCents) {
-  const row = lookup(db, rawCode);
+// Used when an order is placed (inside the order transaction, so limits can't be overshot by two
+// orders at once): the code must be usable by this customer and the bag must meet its minimum.
+function resolve(db, rawCode, subtotalCents, userId) {
+  const row = lookup(db, rawCode, userId);
   const amount = amountFor(row, subtotalCents);
   if (!amount) {
     throw new DiscountError(422, `“${row.code}” applies to orders of ${money(row.min_subtotal_cents)} or more.`, "minimum");
@@ -67,6 +90,13 @@ function adminRow(row) {
     id: row.id,
     ...publicRule(row),
     active: !!row.active,
+    max_uses: row.max_uses == null ? null : row.max_uses,
+    max_uses_per_customer: row.max_uses_per_customer == null ? null : row.max_uses_per_customer,
+    // What shoppers will experience right now.
+    state: !row.active ? "inactive"
+      : row.expires_at && Date.parse(row.expires_at) <= Date.now() ? "expired"
+      : row.max_uses != null && (row.uses || 0) >= row.max_uses ? "used_up"
+      : "active",
     created_at: row.created_at,
     updated_at: row.updated_at || null,
     uses: row.uses || 0,
@@ -99,7 +129,8 @@ function audit(db, admin, action, target, detail) {
     .run(admin.id, action, target, JSON.stringify(detail), new Date().toISOString());
 }
 
-// body: { code, kind: "percent" | "fixed", value, min_subtotal?, active? }
+// body: { code, kind: "percent" | "fixed", value, min_subtotal?, active?,
+//         expires_at? (ISO timestamp), max_uses?, max_uses_per_customer? }
 // value is a whole percentage for percent codes, and dollars for fixed ones.
 function create(db, admin, body) {
   body = body && typeof body === "object" ? body : {};
@@ -130,6 +161,25 @@ function create(db, admin, body) {
     else if (c > MAX_CENTS) fields.min_subtotal = "That amount is too high.";
     else minCents = c;
   }
+  let expiresAt = null;
+  if (body.expires_at !== undefined && body.expires_at !== "" && body.expires_at !== null) {
+    const t = typeof body.expires_at === "string" ? Date.parse(body.expires_at) : NaN;
+    if (!Number.isFinite(t)) fields.expires_at = "Enter a valid date.";
+    else if (t <= Date.now()) fields.expires_at = "Choose a date in the future.";
+    else if (t > Date.now() + 10 * 365 * 24 * 3600 * 1000) fields.expires_at = "Choose a date within 10 years.";
+    else expiresAt = new Date(t).toISOString();
+  }
+  const limit = (name, label) => {
+    const v = body[name];
+    if (v === undefined || v === "" || v === null) return null;
+    if (!Number.isInteger(v) || v < 1 || v > 1000000) { fields[name] = `Enter a whole number of ${label} from 1 to 1,000,000, or leave it empty.`; return null; }
+    return v;
+  };
+  const maxUses = limit("max_uses", "uses");
+  const maxPerCustomer = limit("max_uses_per_customer", "uses");
+  if (maxUses != null && maxPerCustomer != null && maxPerCustomer > maxUses) {
+    fields.max_uses_per_customer = "Can't be more than the total limit.";
+  }
   const active = body.active === undefined ? true : body.active === true;
   if (body.active !== undefined && typeof body.active !== "boolean") fields.active = "Active must be true or false.";
 
@@ -141,9 +191,14 @@ function create(db, admin, body) {
     }
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
-    db.prepare(`INSERT INTO discounts (id, code, kind, percent_off, amount_off_cents, min_subtotal_cents, active, created_by, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, code, kind, percent, amountCents, minCents, active ? 1 : 0, admin.id, now);
-    audit(db, admin, "discount.create", id, { code, kind, percent_off: percent, amount_off_cents: amountCents, min_subtotal_cents: minCents, active });
+    db.prepare(`INSERT INTO discounts (id, code, kind, percent_off, amount_off_cents, min_subtotal_cents, active,
+        expires_at, max_uses, max_uses_per_customer, created_by, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, code, kind, percent, amountCents, minCents, active ? 1 : 0, expiresAt, maxUses, maxPerCustomer, admin.id, now);
+    audit(db, admin, "discount.create", id, {
+      code, kind, percent_off: percent, amount_off_cents: amountCents, min_subtotal_cents: minCents, active,
+      expires_at: expiresAt, max_uses: maxUses, max_uses_per_customer: maxPerCustomer
+    });
     return get(db, id);
   });
 }

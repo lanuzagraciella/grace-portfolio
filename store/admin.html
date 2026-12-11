@@ -164,6 +164,21 @@
           </div>
           <p class="field__hint" id="pc-min-hint">Product subtotal before shipping.</p>
         </div>
+        <div class="field">
+          <label for="pc-expires">Ends on <span class="muted">(optional)</span></label>
+          <input id="pc-expires" name="expires_at" type="date" aria-describedby="pc-expires-hint">
+          <p class="field__hint" id="pc-expires-hint">Works until the end of this day, your time.</p>
+        </div>
+        <div class="field">
+          <label for="pc-max">Total uses <span class="muted">(optional)</span></label>
+          <input id="pc-max" name="max_uses" type="text" inputmode="numeric" autocomplete="off" aria-describedby="pc-max-hint">
+          <p class="field__hint" id="pc-max-hint">Stops after this many orders.</p>
+        </div>
+        <div class="field">
+          <label for="pc-per">Uses per customer <span class="muted">(optional)</span></label>
+          <input id="pc-per" name="max_uses_per_customer" type="text" inputmode="numeric" autocomplete="off" aria-describedby="pc-per-hint">
+          <p class="field__hint" id="pc-per-hint">1 for one use each.</p>
+        </div>
       </div>
       <div class="promo-create__foot">
         <label class="check"><input type="checkbox" name="active" checked> <span>Active straight away</span></label>
@@ -178,6 +193,7 @@
           <tr>
             <th scope="col">Code</th>
             <th scope="col">Discount</th>
+            <th scope="col">Limits</th>
             <th scope="col" class="num">Uses</th>
             <th scope="col" class="num">Saved by customers</th>
             <th scope="col">Status</th>

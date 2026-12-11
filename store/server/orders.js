@@ -102,7 +102,7 @@ function createOrder(db, user, body) {
     let discount = { code: null, cents: 0 };
     if (body.discountCode != null && String(body.discountCode).trim() !== "") {
       try {
-        discount = discounts.resolve(db, body.discountCode, subtotal);
+        discount = discounts.resolve(db, body.discountCode, subtotal, user.id);
       } catch (err) {
         if (!(err instanceof discounts.DiscountError)) throw err;
         throw new OrderError(409, err.message, { promo: err.message, promo_reason: err.reason });

@@ -111,6 +111,11 @@ function migrate(db) {
   addColumn(db, "products", "updated_at", "TEXT");
   addColumn(db, "orders", "discount_code", "TEXT");
   addColumn(db, "orders", "discount_cents", "INTEGER NOT NULL DEFAULT 0");
+  // Promo code limits: all optional. expires_at is an ISO timestamp; the code stops working at that moment.
+  addColumn(db, "discounts", "expires_at", "TEXT");
+  addColumn(db, "discounts", "max_uses", "INTEGER CHECK (max_uses > 0)");
+  addColumn(db, "discounts", "max_uses_per_customer", "INTEGER CHECK (max_uses_per_customer > 0)");
+  db.exec("CREATE INDEX IF NOT EXISTS idx_orders_discount ON orders(discount_code, user_id)");
   // Orders placed before status management existed start as Processing.
   db.exec("UPDATE orders SET status = 'processing' WHERE status = 'confirmed'");
 }
