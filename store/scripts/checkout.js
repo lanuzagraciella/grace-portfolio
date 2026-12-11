@@ -1,16 +1,18 @@
-// Two-step checkout: 1) shipping details form, 2) order review, then a confirmation.
-// "Place order" needs a signed-in customer. It sends product ids, quantities and the address to
-// the server, which prices the order, saves it to that customer with a tracking number, and
-// returns it. Payment is simulated: no gateway is called.
-// Steps live in the URL hash (#shipping, #review, #confirmed) so Back/Forward work.
+// Two-step checkout: 1) shipping details form, 2) review and pay, then a confirmation.
+// Step 2 needs a signed-in customer. It asks the server for a payment session (the server prices
+// the bag and creates a Stripe Checkout Session), mounts the payment form (scripts/payment.js),
+// and confirms the payment with Stripe. The order is saved by the server only when Stripe's
+// webhook confirms the payment, so after paying this page waits (#processing) until it appears.
+// Steps live in the URL hash (#shipping, #review, #processing, #confirmed) so Back/Forward work.
 (function () {
   var Cart = window.Cart;
   var FORM_KEY = "atelier.checkout.v1";   // sessionStorage: personal details last only for this browser session
   var ORDER_KEY = "atelier.lastOrderId.v1"; // only the id; the order itself is fetched from the server
+  var PENDING_KEY = "atelier.pendingPayment.v1"; // the Checkout Session id while we wait for the webhook
 
   var $ = function (id) { return document.getElementById(id); };
   var form = $("shipping-form");
-  var steps = { shipping: $("step-shipping"), review: $("step-review"), confirmed: $("step-confirmed"), empty: $("step-empty") };
+  var steps = { shipping: $("step-shipping"), review: $("step-review"), processing: $("step-processing"), confirmed: $("step-confirmed"), empty: $("step-empty") };
   var summary = $("summary");
   var summaryDetails = $("summary-details");
 
@@ -231,7 +233,6 @@
     var m = selectedMethod();
     $("review-method").textContent = m.label + " · " + m.detail + " · " + (m.price === 0 ? "Complimentary" : Cart.formatExact(m.price));
 
-    $("order-error").hidden = true;
     Auth.me().then(renderAccountGate);
   }
 
@@ -239,13 +240,14 @@
     var place = $("place-order");
     $("auth-gate").hidden = !!user;
     place.hidden = !user;
+    $("pay").hidden = !user;
     var as = $("signed-in-as");
     as.hidden = !user;
     if (user) as.textContent = "Signed in as " + user.email;
     if (!user && Auth.offline) {
-      $("order-error").textContent = "Can't reach the store server. Start it with npm start, then reload this page.";
-      $("order-error").hidden = false;
+      showOrderError("Can't reach the store server. Start it with npm start, then reload this page.");
     }
+    if (user) preparePayment();
   }
 
   document.querySelectorAll("[data-edit]").forEach(function (b) {
@@ -261,51 +263,173 @@
     b.addEventListener("click", function () { go(b.getAttribute("data-goto")); });
   });
 
-  // ---- Place order (simulated payment) -------------------------------------------
-  $("place-order").addEventListener("click", function () {
-    var lines = Cart.lines();
-    if (!lines.length) return route();
-    var btn = this;
-    var err = $("order-error");
-    err.hidden = true;
-    btn.disabled = true;
-    btn.textContent = "Placing order…";
+  // ---- Payment -----------------------------------------------------------------
+  // One payment session per version of the order. If the bag, address, shipping method or promo
+  // code changes, the old session is dropped and a new one is priced, so the amount the customer
+  // confirms is always the amount on screen.
+  var pay = { key: null, session: null, controller: null, busy: false, requesting: 0, pendingTimer: null };
+  var payBtn = $("place-order");
+  var payLabel = $("place-order-label");
 
-    Auth.api("POST", "/api/orders", {
-      items: lines.map(function (l) { return { product_id: l.id, qty: l.qty }; }),
+  function orderBody() {
+    return {
+      items: Cart.lines().map(function (l) { return { product_id: l.id, qty: l.qty }; }),
       shipTo: state.shipping,
       shippingMethod: selectedMethod().id,
       // Only send a code that currently gives a discount; the server checks it again.
       discountCode: Cart.discount() ? Cart.promo().code : undefined
-    }).then(function (r) {
-      btn.disabled = false;
-      btn.textContent = "Place order";
-      if (r.ok) {
-        save(ORDER_KEY, r.data.order.id);
-        confirmedOrder = r.data.order;
-        drop(FORM_KEY);
-        placing = true;   // don't let the cart-cleared event route to the empty state
-        Cart.clear();
-        placing = false;
-        go("confirmed");
+    };
+  }
+  function showOrderError(msg) {
+    var err = $("order-error");
+    err.textContent = msg;
+    err.hidden = !msg;
+    if (msg) err.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  function setPayState(stateName, total) {
+    // loading → ready (enabled when the form is complete) → processing
+    payBtn.classList.toggle("is-busy", stateName === "processing");
+    payBtn.setAttribute("aria-busy", String(stateName === "processing" || stateName === "loading"));
+    if (stateName === "loading") { payBtn.disabled = true; payLabel.textContent = "Preparing payment…"; }
+    if (stateName === "processing") { payBtn.disabled = true; payLabel.textContent = "Processing payment…"; }
+    if (stateName === "ready") payLabel.textContent = total ? "Pay " + total : "Pay";
+  }
+  function resetPayment() {
+    if (pay.controller) pay.controller.destroy();
+    pay.controller = null; pay.session = null; pay.key = null;
+  }
+
+  function preparePayment() {
+    if (steps.review.hidden || pay.busy || !Cart.count()) return;
+    var body = orderBody();
+    var key = JSON.stringify(body);
+    if (key === pay.key && pay.controller) return;
+    resetPayment();
+    pay.key = key;
+    var ticket = ++pay.requesting;
+    $("pay-loading").hidden = false;
+    $("payment-element").hidden = true;
+    $("demo-pay").hidden = true;
+    setPayState("loading");
+
+    Auth.api("POST", "/api/checkout/sessions", body).then(function (r) {
+      if (ticket !== pay.requesting) return; // a newer request replaced this one
+      if (!r.ok) {
+        pay.key = null;
+        $("pay-loading").hidden = true;
+        if (r.status === 401) { Auth.me(true).then(renderAccountGate); return; }
+        if (r.data.fields && r.data.fields.promo) {
+          // The code stopped working (for example an admin turned it off). Take it off and show
+          // the new total; a new payment session is created for it.
+          var msg = r.data.fields.promo + " We've removed it from your order. Check the new total before you pay.";
+          Cart.removePromo(r.data.fields.promo);
+          showOrderError(msg);
+          return;
+        }
+        showOrderError(r.data.error || "We couldn't start payment. Please try again.");
+        payLabel.textContent = "Pay";
         return;
       }
-      if (r.status === 401) { Auth.me(true).then(renderAccountGate); return; }
-      if (r.data.fields && r.data.fields.promo) {
-        // The code stopped working (for example an admin turned it off). Take it off, show the
-        // new total, and let the shopper decide: nothing is charged at a price they haven't seen.
-        Cart.removePromo(r.data.fields.promo);
-        err.textContent = r.data.fields.promo + " We've removed it from your order. Check the new total, then place your order again.";
-        err.hidden = false;
-        err.scrollIntoView({ block: "center" });
+      var session = r.data.session;
+      pay.session = session;
+      $("pay-badge").hidden = false;
+      $("pay-badge").textContent = "Test mode";
+      $("pay-secure-text").textContent = session.provider === "stripe"
+        ? "Payments are processed by Stripe. Card details go straight to Stripe and never reach our servers."
+        : "Demo payments: Stripe keys aren't connected yet. No card is charged and card details never leave this page.";
+      var target = session.provider === "stripe" ? $("payment-element") : $("demo-pay");
+      pay.controller = Payment.mount(session, {
+        element: $("payment-element"),
+        demo: $("demo-pay"),
+        onReady: function () { $("pay-loading").hidden = true; target.hidden = false; },
+        onChange: function (s) {
+          if (pay.busy) return;
+          $("pay-loading").hidden = true; target.hidden = false;
+          setPayState("ready", s.total);
+          payBtn.disabled = !s.canPay;
+        },
+        onError: function (msg) { $("pay-loading").hidden = true; showOrderError(msg); }
+      });
+    });
+  }
+
+  payBtn.addEventListener("click", function () {
+    if (!pay.controller || !pay.session || pay.busy) return;
+    showOrderError("");
+    pay.busy = true;
+    setPayState("processing");
+    if (pay.controller.setDisabled) pay.controller.setDisabled(true);
+    var session = pay.session;
+    pay.controller.confirm().then(function (res) {
+      if (res.ok) {
+        save(PENDING_KEY, session.id);
+        go("processing");
         return;
       }
-      err.textContent = r.data.error || "We couldn't place your order. Please try again.";
-      if (r.data.fields) err.textContent += " (" + Object.keys(r.data.fields).join(", ") + ")";
-      err.hidden = false;
-      err.scrollIntoView({ block: "center" });
+      pay.busy = false;
+      if (pay.controller && pay.controller.setDisabled) pay.controller.setDisabled(false);
+      payBtn.disabled = false;
+      setPayState("ready", payLabel.dataset.total);
+      payLabel.textContent = "Pay " + money(session.amount_total);
+      if (res.error) showOrderError(res.error);
     });
   });
+  function money(n) { return Cart.formatExact(n); }
+
+  // ---- Waiting for the webhook ----------------------------------------------------
+  // Polls the session until the server has written the order (or the payment failed).
+  function waitForOrder(sessionId) {
+    clearTimeout(pay.pendingTimer);
+    $("processing-busy").hidden = false;
+    $("processing-problem").hidden = true;
+    var started = Date.now();
+    (function poll(delay) {
+      pay.pendingTimer = setTimeout(function () {
+        Auth.api("GET", "/api/checkout/sessions/" + encodeURIComponent(sessionId)).then(function (r) {
+          if (steps.processing.hidden) return;
+          var s = r.ok && r.data.session;
+          if (s && s.status === "paid" && s.order) return orderPaid(s.order);
+          if (s && (s.status === "failed" || s.status === "expired")) {
+            drop(PENDING_KEY);
+            return processingProblem(s.status === "failed" ? "There was a problem with your order" : "Your payment session expired",
+              s.failure || "Nothing was charged. Review your order to try again.", Cart.count() ? "#review" : "index.html#shop");
+          }
+          if (r.status === 404 || r.status === 401) {
+            drop(PENDING_KEY);
+            return processingProblem("We couldn't find that payment", "If you were charged, your order will appear in your order history. Otherwise, review your order to try again.", "#review");
+          }
+          if (Date.now() - started > 90000) {
+            return processingProblem("Still confirming your payment",
+              "Stripe hasn't confirmed your payment yet. If it went through, your order will appear in your order history shortly — you won't be charged twice.", "account.html", "Order history");
+          }
+          poll(Math.min(2000, delay + 250));
+        });
+      }, delay);
+    })(400);
+  }
+  function processingProblem(title, text, href, label) {
+    pay.busy = false;
+    $("processing-busy").hidden = true;
+    $("processing-problem").hidden = false;
+    $("processing-problem-title").textContent = title;
+    $("processing-problem-text").textContent = text;
+    var a = $("processing-problem-action");
+    a.href = href; a.textContent = label || (href === "#review" ? "Review your order" : "Continue shopping");
+    $("processing-problem-title").focus();
+  }
+  function orderPaid(order) {
+    drop(PENDING_KEY);
+    save(ORDER_KEY, order.id);
+    confirmedOrder = order;
+    drop(FORM_KEY);
+    placing = true;   // don't let the cart-cleared event route to the empty state
+    resetPayment();
+    pay.busy = false;
+    Cart.clear();
+    placing = false;
+    go("confirmed");
+  }
+
   var confirmedOrder = null;
 
   // Server orders use items/line_total; the summary sidebar uses lines/lineTotal.
@@ -325,6 +449,10 @@
     $("confirmed-tracking").textContent = o.tracking_number;
     $("confirmed-tracking-block").hidden = false;
     $("confirmed-history").href = "account.html#order-" + o.order_number;
+    var p = o.payment;
+    $("confirmed-payment").textContent = !p ? "Payment was simulated: no card was charged, and nothing will ship."
+      : p.provider === "stripe" ? "Paid with Stripe in test mode (" + p.reference.slice(0, 14) + "…). No real money moved, and nothing will ship."
+      : "Paid in demo mode: no card was charged, and nothing will ship. Add Stripe keys to take test payments through Stripe.";
     renderSummary(summaryFromOrder(o));
   }
 
@@ -340,7 +468,7 @@
   function show(name) {
     Object.keys(steps).forEach(function (k) { steps[k].hidden = k !== name; });
     var indicator = $("steps");
-    indicator.hidden = name === "confirmed" || name === "empty";
+    indicator.hidden = name === "confirmed" || name === "empty" || name === "processing";
     var order = ["shipping", "review"];
     indicator.querySelectorAll(".steps__item").forEach(function (li) {
       var i = order.indexOf(li.dataset.step), cur = order.indexOf(name);
@@ -348,13 +476,22 @@
       if (i === cur) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
     });
     summary.hidden = name === "empty";
-    document.title = ({ shipping: "Shipping", review: "Review order", confirmed: "Order received", empty: "Your bag is empty" })[name] + " — Halden";
+    if (name !== "review" && name !== "processing" && !pay.busy) resetPayment();
+    document.title = ({ shipping: "Shipping", review: "Review and pay", processing: "Confirming payment", confirmed: "Order received", empty: "Your bag is empty" })[name] + " — Halden";
   }
 
   var firstRoute = true;
   function route() {
     var step = (location.hash || "#shipping").slice(1);
     var lastOrderId = load(ORDER_KEY);
+    var pendingId = load(PENDING_KEY);
+
+    if (step === "processing" && pendingId) {
+      show("processing");
+      waitForOrder(pendingId);
+      return focusStep("processing");
+    }
+    clearTimeout(pay.pendingTimer);
 
     if (step === "confirmed" && lastOrderId) {
       show("confirmed");
@@ -394,6 +531,16 @@
     if (cb) cb(); else steps[name].querySelector("h1").focus();
   }
 
+  // Coming back from Stripe (redirect-based payment methods): ?session_id=cs_...#processing
+  (function () {
+    var params = new URLSearchParams(location.search);
+    var sid = params.get("session_id");
+    if (sid && /^cs_[A-Za-z0-9_]+$/.test(sid)) {
+      save(PENDING_KEY, sid);
+      history.replaceState(null, "", location.pathname + "#processing");
+    }
+  })();
+
   window.addEventListener("hashchange", route);
   // Bag changed (another tab, or a live price/stock update): refresh the numbers in place.
   // Only re-route when the bag became empty, so nobody loses their place in the form.
@@ -403,7 +550,7 @@
     if (!steps.empty.hidden) return route();
     renderShippingOptions();
     renderSummary();
-    if (!steps.review.hidden) renderReview();
+    if (!steps.review.hidden && !pay.busy) renderReview();
   });
 
   Cart.mountPromo($("summary-promo"));

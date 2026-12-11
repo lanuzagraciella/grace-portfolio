@@ -3,6 +3,13 @@
 //     only sends product IDs, quantities, an address and an optional promo code, never amounts.
 //  2. Every read is scoped by the signed-in user's id (WHERE user_id = ?). There is no
 //     function that fetches an order by id alone.
+//
+// An order is made in two steps:
+//  - quote(): checks the bag, address, shipping method and promo code and prices everything.
+//    Nothing is written. Checkout stores the quote with the payment session (payments.js).
+//  - placeOrder(): writes the order and takes the items out of stock, in one transaction.
+//    Payments call it only after Stripe confirms the payment (the webhook), with the quote
+//    the customer paid for.
 const crypto = require("crypto");
 const { transaction } = require("./db");
 const { EMAIL_RE, normalizeEmail } = require("./auth");
@@ -61,7 +68,8 @@ class OrderError extends Error {
   constructor(status, message, details) { super(message); this.status = status; this.details = details; }
 }
 
-function createOrder(db, user, body) {
+// Validates and prices an order without writing anything. Throws OrderError.
+function quote(db, user, body) {
   if (!user) throw new OrderError(401, "Sign in to place an order.");
   body = body && typeof body === "object" ? body : {};
 
@@ -82,77 +90,90 @@ function createOrder(db, user, body) {
   const method = SHIPPING[body.shippingMethod] ? body.shippingMethod : null;
   if (!method) throw new OrderError(400, "Choose a shipping method.");
 
-  return transaction(db, () => {
-    const getProduct = db.prepare("SELECT product_id, title, image, price_cents, stock_count FROM products WHERE product_id = ?");
-    const lines = [];
-    for (const [id, qty] of qtyById) {
-      const p = getProduct.get(id);
-      if (!p) throw new OrderError(400, "A product in your bag is no longer available.");
-      if (qty > p.stock_count) {
-        throw new OrderError(409, p.stock_count === 0 ? `${p.title} is sold out.` : `Only ${p.stock_count} of ${p.title} available.`);
-      }
-      lines.push({ product_id: id, title: p.title, image: p.image, unit_price_cents: p.price_cents, qty, line_total_cents: p.price_cents * qty });
+  const getProduct = db.prepare("SELECT product_id, title, image, price_cents, stock_count FROM products WHERE product_id = ?");
+  const lines = [];
+  for (const [id, qty] of qtyById) {
+    const p = getProduct.get(id);
+    if (!p) throw new OrderError(400, "A product in your bag is no longer available.");
+    if (qty > p.stock_count) {
+      throw new OrderError(409, p.stock_count === 0 ? `${p.title} is sold out.` : `Only ${p.stock_count} of ${p.title} available.`);
     }
-    const subtotal = lines.reduce((n, l) => n + l.line_total_cents, 0);
-    // Free standard shipping is based on the product subtotal before any promo code.
-    const shippingCents = SHIPPING[method].cents(subtotal);
+    lines.push({ product_id: id, title: p.title, image: p.image, unit_price_cents: p.price_cents, qty, line_total_cents: p.price_cents * qty });
+  }
+  const subtotal = lines.reduce((n, l) => n + l.line_total_cents, 0);
+  // Free standard shipping is based on the product subtotal before any promo code.
+  const shippingCents = SHIPPING[method].cents(subtotal);
 
-    // Promo code: checked again here, inside the transaction, so a code an admin has just
-    // turned off can't be used. Any problem stops the order rather than charging more silently.
-    let discount = { code: null, cents: 0 };
-    if (body.discountCode != null && String(body.discountCode).trim() !== "") {
-      try {
-        discount = discounts.resolve(db, body.discountCode, subtotal, user.id);
-      } catch (err) {
-        if (!(err instanceof discounts.DiscountError)) throw err;
-        throw new OrderError(409, err.message, { promo: err.message, promo_reason: err.reason });
-      }
+  // Promo code: any problem stops checkout rather than charging more silently.
+  let discount = { code: null, cents: 0 };
+  if (body.discountCode != null && String(body.discountCode).trim() !== "") {
+    try {
+      discount = discounts.resolve(db, body.discountCode, subtotal, user.id);
+    } catch (err) {
+      if (!(err instanceof discounts.DiscountError)) throw err;
+      throw new OrderError(409, err.message, { promo: err.message, promo_reason: err.reason });
     }
-    const totalCents = subtotal - discount.cents + shippingCents;
+  }
+  return {
+    ship, method, lines,
+    shipping: { label: SHIPPING[method].label, detail: SHIPPING[method].detail, cents: shippingCents },
+    subtotal_cents: subtotal,
+    discount: { code: discount.code, cents: discount.cents },
+    total_cents: subtotal - discount.cents + shippingCents
+  };
+}
 
-    const order = {
-      id: crypto.randomUUID(),
-      user_id: user.id,
-      status: "processing", // payment is simulated: no gateway is called
-      created_at: new Date().toISOString()
-    };
-
-    const insert = db.prepare(`
-      INSERT INTO orders (id, user_id, order_number, tracking_number, status, email, phone,
-        ship_first_name, ship_last_name, ship_address1, ship_address2, ship_city, ship_region,
-        ship_postal_code, ship_country, shipping_method, shipping_cents, subtotal_cents, discount_code, discount_cents,
-        total_cents, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-    // Order and tracking numbers are random; retry in the (very unlikely) event of a collision.
-    for (let attempt = 0; ; attempt++) {
-      order.order_number = newOrderNumber();
-      order.tracking_number = newTrackingNumber();
-      try {
-        insert.run(order.id, user.id, order.order_number, order.tracking_number, order.status, ship.email, ship.phone || null,
-          ship.firstName, ship.lastName, ship.address1, ship.address2 || null, ship.city, ship.region || null,
-          ship.postalCode || null, ship.country, method, shippingCents, subtotal, discount.code, discount.cents,
-          totalCents, order.created_at);
-        break;
-      } catch (err) {
-        if (!/UNIQUE/.test(err.message) || attempt >= 4) throw err;
-      }
+// Writes an order from a quote and takes the items out of stock. Runs inside the caller's
+// transaction. `payment` records how it was paid: { provider, reference, payment_intent }.
+function insertOrder(db, userId, q, payment) {
+  const order = { id: crypto.randomUUID(), user_id: userId, status: "processing", created_at: new Date().toISOString() };
+  const ship = q.ship;
+  const insert = db.prepare(`
+    INSERT INTO orders (id, user_id, order_number, tracking_number, status, email, phone,
+      ship_first_name, ship_last_name, ship_address1, ship_address2, ship_city, ship_region,
+      ship_postal_code, ship_country, shipping_method, shipping_cents, subtotal_cents, discount_code, discount_cents,
+      total_cents, created_at, payment_provider, payment_reference, payment_intent)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  // Order and tracking numbers are random; retry in the (very unlikely) event of a collision.
+  for (let attempt = 0; ; attempt++) {
+    order.order_number = newOrderNumber();
+    order.tracking_number = newTrackingNumber();
+    try {
+      insert.run(order.id, userId, order.order_number, order.tracking_number, order.status, ship.email, ship.phone || null,
+        ship.firstName, ship.lastName, ship.address1, ship.address2 || null, ship.city, ship.region || null,
+        ship.postalCode || null, ship.country, q.method, q.shipping.cents, q.subtotal_cents, q.discount.code, q.discount.cents,
+        q.total_cents, order.created_at,
+        payment ? payment.provider : null, payment ? payment.reference : null, payment ? payment.payment_intent || null : null);
+      break;
+    } catch (err) {
+      if (!/UNIQUE/.test(err.message) || attempt >= 4 || /payment_reference/.test(err.message)) throw err;
     }
+  }
 
-    const insertItem = db.prepare(`INSERT INTO order_items (order_id, product_id, title, image, unit_price_cents, qty, line_total_cents)
-      VALUES (?, ?, ?, ?, ?, ?, ?)`);
-    for (const l of lines) insertItem.run(order.id, l.product_id, l.title, l.image, l.unit_price_cents, l.qty, l.line_total_cents);
+  const insertItem = db.prepare(`INSERT INTO order_items (order_id, product_id, title, image, unit_price_cents, qty, line_total_cents)
+    VALUES (?, ?, ?, ?, ?, ?, ?)`);
+  for (const l of q.lines) insertItem.run(order.id, l.product_id, l.title, l.image, l.unit_price_cents, l.qty, l.line_total_cents);
 
-    // Take the items out of stock. The WHERE clause re-checks stock inside the transaction,
-    // so two customers can't both buy the last one.
-    const take = db.prepare("UPDATE products SET stock_count = stock_count - ?, updated_at = ? WHERE product_id = ? AND stock_count >= ?");
-    for (const l of lines) {
-      if (take.run(l.qty, order.created_at, l.product_id, l.qty).changes !== 1) {
-        throw new OrderError(409, `${l.title} just sold out.`);
-      }
+  // Take the items out of stock. The WHERE clause re-checks stock inside the transaction,
+  // so two customers can't both buy the last one.
+  const take = db.prepare("UPDATE products SET stock_count = stock_count - ?, updated_at = ? WHERE product_id = ? AND stock_count >= ?");
+  for (const l of q.lines) {
+    if (take.run(l.qty, order.created_at, l.product_id, l.qty).changes !== 1) {
+      throw new OrderError(409, `${l.title} just sold out.`);
     }
+  }
+  return getOrder(db, userId, order.id);
+}
 
-    return getOrder(db, user.id, order.id);
-  });
+// Places an order from a quote the customer has already paid for.
+function placeOrder(db, userId, q, payment) {
+  return transaction(db, () => insertOrder(db, userId, q, payment));
+}
+
+// Quote and place in one step, with no payment. Only reachable when the server is started
+// with unpaidOrders (the test suite); the storefront always goes through payments.
+function createUnpaidOrder(db, user, body) {
+  return transaction(db, () => insertOrder(db, user.id, quote(db, user, body), null));
 }
 
 function shape(row, items) {
@@ -174,6 +195,7 @@ function shape(row, items) {
     subtotal: row.subtotal_cents / 100,
     discount: row.discount_code ? { code: row.discount_code, amount: (row.discount_cents || 0) / 100 } : null,
     total: row.total_cents / 100,
+    payment: row.payment_provider ? { provider: row.payment_provider, reference: row.payment_reference, payment_intent: row.payment_intent } : null,
     items: items.map((i) => ({
       product_id: i.product_id, title: i.title, image: i.image,
       unit_price: i.unit_price_cents / 100, qty: i.qty, line_total: i.line_total_cents / 100
@@ -201,4 +223,4 @@ function listOrders(db, userId) {
   return rows.map((r) => shape(r, byOrder.get(r.id)));
 }
 
-module.exports = { createOrder, getOrder, listOrders, shape, OrderError, STATUSES };
+module.exports = { quote, insertOrder, placeOrder, createUnpaidOrder, getOrder, listOrders, shape, OrderError, STATUSES, SHIPPING };

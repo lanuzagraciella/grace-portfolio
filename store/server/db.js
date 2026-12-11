@@ -1,5 +1,5 @@
 // SQLite database (Node's built-in node:sqlite, so there is nothing to install).
-// Tables: products, users, sessions, orders, order_items, admin_audit, discounts.
+// Tables: products, users, sessions, orders, order_items, admin_audit, discounts, checkout_sessions.
 // The database owns product price and stock. data/products.js only seeds products that
 // don't exist yet, so changes made in the admin dashboard survive restarts.
 const fs = require("fs");
@@ -116,6 +116,29 @@ function migrate(db) {
   addColumn(db, "discounts", "max_uses", "INTEGER CHECK (max_uses > 0)");
   addColumn(db, "discounts", "max_uses_per_customer", "INTEGER CHECK (max_uses_per_customer > 0)");
   db.exec("CREATE INDEX IF NOT EXISTS idx_orders_discount ON orders(discount_code, user_id)");
+
+  // Payments (Stripe). An order is only written once the payment is confirmed, so every order
+  // made through checkout carries the provider and the Checkout Session it was paid with.
+  addColumn(db, "orders", "payment_provider", "TEXT");      // 'stripe' or 'demo'
+  addColumn(db, "orders", "payment_reference", "TEXT");     // Checkout Session id (cs_...)
+  addColumn(db, "orders", "payment_intent", "TEXT");        // PaymentIntent id (pi_...)
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_payment_ref ON orders(payment_reference) WHERE payment_reference IS NOT NULL");
+  db.exec(`
+    -- One row per checkout attempt. Holds the priced quote until Stripe confirms payment.
+    CREATE TABLE IF NOT EXISTS checkout_sessions (
+      id                 TEXT PRIMARY KEY,              -- Stripe Checkout Session id (cs_...)
+      user_id            TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      provider           TEXT NOT NULL CHECK (provider IN ('stripe', 'demo')),
+      status             TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'paid', 'expired', 'failed')),
+      quote              TEXT NOT NULL,                 -- JSON from orders.quote()
+      amount_total_cents INTEGER NOT NULL,
+      order_id           TEXT REFERENCES orders(id),
+      failure            TEXT,                          -- shown to the customer when status = failed
+      created_at         TEXT NOT NULL,
+      updated_at         TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_checkout_sessions_user ON checkout_sessions(user_id, created_at DESC);
+  `);
   // Orders placed before status management existed start as Processing.
   db.exec("UPDATE orders SET status = 'processing' WHERE status = 'confirmed'");
 }

@@ -141,6 +141,7 @@
     var c4 = el("td", "num");
     c4.appendChild(el("span", "cell__main", money.format(o.total)));
     if (o.discount) c4.appendChild(el("span", "cell__sub muted", o.discount.code + " −" + money.format(o.discount.amount)));
+    if (o.payment) c4.appendChild(el("span", "cell__sub muted", "Paid · " + (o.payment.provider === "stripe" ? "Stripe" : "Demo")));
     var c5 = el("td", "mono", o.tracking_number);
 
     var c6 = el("td");

@@ -5,7 +5,7 @@ const { createServer } = require("../server");
 
 let server, base;
 before(async () => {
-  server = createServer({ dbFile: ":memory:" });
+  server = createServer({ dbFile: ":memory:", unpaidOrders: true });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${server.address().port}`;
 });

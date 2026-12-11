@@ -1303,3 +1303,65 @@ html.has-modal { overflow: hidden; }
 /* Checkboxes: the whole label is the target */
 .check { min-height: var(--tap-target); }
 
+
+/* ---- Payment (checkout step 2) --------------------------------------------------- */
+.pay { margin-top: var(--space-6); }
+.pay__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); }
+.pay__head .eyebrow { margin: 0; }
+.pay__badge {
+  font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); text-transform: uppercase;
+  padding: var(--space-1) var(--space-2); border: var(--rule); background: var(--scent-citrus);
+}
+.pay__badge[hidden] { display: none; }
+.pay__loading { display: grid; gap: var(--space-3); }
+.pay__loading[hidden], .pay__element[hidden], .pay__demo[hidden] { display: none; }
+.pay__skeleton { display: block; height: var(--tap-target); width: 100%; }
+.pay__skeleton--short { width: 55%; }
+.pay__element { min-height: 12rem; }
+.pay__secure { display: flex; gap: var(--space-2); align-items: flex-start; margin-top: var(--space-5); font-size: var(--text-sm); }
+.pay__secure svg { flex: none; margin-top: 0.2em; }
+
+.pay__button { position: relative; min-width: 12rem; min-height: var(--tap-target); gap: var(--space-2); }
+.pay__spinner {
+  display: none; width: 1em; height: 1em; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: pay-spin 800ms linear infinite;
+}
+.pay__button.is-busy { cursor: progress; }
+.pay__button.is-busy:disabled { opacity: 1; }
+.pay__button.is-busy .pay__spinner { display: inline-block; }
+@keyframes pay-spin { to { transform: rotate(360deg); } }
+
+.demo-pay__note { padding: var(--space-4); background: var(--porcelain-deep); border-left: 3px solid var(--scent-amber); margin-bottom: var(--space-5); }
+.demo-pay__note > * + * { margin-top: var(--space-2); }
+.demo-pay__note .eyebrow { margin: 0; }
+.demo-pay__cards { list-style: none; padding: 0; margin: var(--space-3) 0 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.demo-pay__card {
+  min-height: var(--tap-target); padding: var(--space-2) var(--space-3); border: var(--rule);
+  background: var(--porcelain); font: inherit; font-size: var(--text-sm); text-align: left; cursor: pointer;
+  transition: background var(--duration) var(--ease-soft);
+}
+.demo-pay__card:hover { background: var(--porcelain-shade); }
+.demo-pay__card:disabled { opacity: 0.5; cursor: not-allowed; }
+.demo-pay__cards li { display: grid; gap: var(--space-1); }
+.demo-pay__cards li > .muted { font-size: var(--text-xs); }
+.demo-pay__hint { font-size: var(--text-sm); }
+.demo-pay__grid { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
+@media (min-width: 40rem) { .demo-pay__grid { grid-template-columns: repeat(3, 1fr); } }
+.demo-pay__grid .field--full { grid-column: 1 / -1; }
+.demo-pay__grid input { font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+
+/* ---- Waiting for payment confirmation ------------------------------------------- */
+.processing { display: grid; justify-items: start; gap: var(--space-4); padding-block: var(--space-7); }
+.processing[hidden], .processing__problem[hidden] { display: none; }
+.processing__ring {
+  width: 3rem; height: 3rem; border-radius: 50%;
+  border: 1px solid var(--porcelain-shade); border-top-color: var(--charcoal);
+  animation: pay-spin 1.1s var(--ease) infinite;
+}
+.processing__problem { display: grid; gap: var(--space-4); padding-block: var(--space-6); }
+.processing__problem .lead { max-width: var(--measure); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pay__spinner, .processing__ring { animation-duration: 3s; }
+}

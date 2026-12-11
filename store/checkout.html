@@ -36,7 +36,7 @@
   <!-- Step indicator -->
   <ol class="steps" role="list" aria-label="Checkout progress" id="steps">
     <li class="steps__item" data-step="shipping"><span class="steps__num">1</span> Shipping</li>
-    <li class="steps__item" data-step="review"><span class="steps__num">2</span> Review</li>
+    <li class="steps__item" data-step="review"><span class="steps__num">2</span> Review &amp; pay</li>
   </ol>
 
   <div class="checkout__layout">
@@ -120,9 +120,9 @@
         </form>
       </section>
 
-      <!-- Step 2: order summary review -->
+      <!-- Step 2: review and pay -->
       <section class="checkout__step" id="step-review" aria-labelledby="review-title" hidden>
-        <h1 class="checkout__title" id="review-title" tabindex="-1">Review your order</h1>
+        <h1 class="checkout__title" id="review-title" tabindex="-1">Review and pay</h1>
 
         <dl class="review">
           <div class="review__row">
@@ -142,10 +142,25 @@
           </div>
         </dl>
 
-        <div class="notice">
-          <p class="eyebrow">Payment</p>
-          <p class="muted">Payment is simulated for now. Placing this order saves it to your account, and no card is charged.</p>
-        </div>
+        <!-- Payment: Stripe's Payment Element, or the demo form until Stripe keys are added -->
+        <section class="pay" id="pay" aria-labelledby="pay-title" hidden>
+          <div class="pay__head">
+            <h2 class="eyebrow" id="pay-title">Payment</h2>
+            <span class="pay__badge" id="pay-badge" hidden>Test mode</span>
+          </div>
+          <div class="pay__loading" id="pay-loading" role="status">
+            <span class="skeleton pay__skeleton"></span>
+            <span class="skeleton pay__skeleton pay__skeleton--short"></span>
+            <span class="skeleton pay__skeleton"></span>
+            <span class="visually-hidden">Preparing secure payment…</span>
+          </div>
+          <div class="pay__element" id="payment-element" hidden></div>
+          <div class="pay__demo" id="demo-pay" hidden></div>
+          <p class="pay__secure muted" id="pay-secure">
+            <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="10" fill="none" stroke="currentColor" stroke-width="1.25"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.25"/></svg>
+            <span id="pay-secure-text">Payments are processed by Stripe. Card details go straight to Stripe and never reach our servers.</span>
+          </p>
+        </section>
 
         <div class="notice notice--gate" id="auth-gate" hidden>
           <p class="eyebrow">Sign in to place your order</p>
@@ -162,7 +177,26 @@
           <button class="link-button eyebrow" type="button" data-goto="shipping">← Back to shipping</button>
           <div class="place">
             <p class="muted place__as" id="signed-in-as" hidden></p>
-            <button class="btn" type="button" id="place-order">Place order</button>
+            <button class="btn pay__button" type="button" id="place-order" disabled><span class="pay__spinner" aria-hidden="true"></span><span id="place-order-label">Pay</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Waiting for Stripe's confirmation (the webhook) -->
+      <section class="checkout__step" id="step-processing" aria-labelledby="processing-title" hidden>
+        <div class="processing" id="processing-busy" role="status">
+          <span class="processing__ring" aria-hidden="true"></span>
+          <p class="eyebrow muted">Payment received</p>
+          <h1 class="checkout__title" id="processing-title" tabindex="-1">Confirming your payment…</h1>
+          <p class="lead">We're waiting for Stripe to confirm your payment. Your order is saved as soon as it does — this usually takes a few seconds. Please keep this page open.</p>
+        </div>
+        <div class="processing__problem" id="processing-problem" hidden>
+          <p class="eyebrow muted" id="processing-problem-label">Payment</p>
+          <h1 class="checkout__title" id="processing-problem-title" tabindex="-1"></h1>
+          <p class="lead" id="processing-problem-text"></p>
+          <div class="form__actions form__actions--start">
+            <a class="btn" id="processing-problem-action" href="#review">Review your order</a>
+            <a class="btn btn--ghost" href="account.html">Order history</a>
           </div>
         </div>
       </section>
@@ -177,7 +211,7 @@
           <p class="order__tracking-number" id="confirmed-tracking"></p>
         </div>
         <div class="notice">
-          <p class="muted">Payment was simulated: no card was charged, and nothing will ship.</p>
+          <p class="muted" id="confirmed-payment"></p>
         </div>
         <div class="form__actions form__actions--start">
           <a class="btn" id="confirmed-history" href="account.html">View order history</a>
@@ -229,6 +263,7 @@
 <script src="scripts/products-live.js" defer></script>
 <script src="scripts/cart.js" defer></script>
 <script src="scripts/auth.js" defer></script>
+<script src="scripts/payment.js" defer></script>
 <script src="scripts/checkout.js" defer></script>
 </body>
 </html>

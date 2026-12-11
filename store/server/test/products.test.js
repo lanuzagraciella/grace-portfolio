@@ -6,7 +6,7 @@ const { related } = require("../products");
 
 let server, base, db;
 before(async () => {
-  server = createServer({ dbFile: ":memory:" });
+  server = createServer({ dbFile: ":memory:", unpaidOrders: true });
   db = server.locals.db;
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${server.address().port}`;

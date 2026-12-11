@@ -1,6 +1,6 @@
 # Storefront foundation
 
-Storefront for a premium minimalist shop: sticky navigation, editorial hero, a filterable product catalog, a cart with a slide-out bag, a two-step checkout, customer accounts with order history, promo codes, and an admin dashboard for orders, inventory and promotions. Payment is simulated: no payment gateway is connected. Search still points to `#`.
+Storefront for a premium minimalist shop: sticky navigation, editorial hero, a filterable product catalog, a cart with a slide-out bag, a two-step checkout, customer accounts with order history, promo codes, and an admin dashboard for orders, inventory and promotions. Payments go through Stripe (test mode), or through a built-in demo stand-in until Stripe keys are added; see [Payments](#payments-stripe). Search still points to `#`.
 
 ## Running it
 Accounts and orders need the small server in `server/`. It has no dependencies; it uses Node's built-in SQLite, so you need Node 22.13 or newer. From this folder:
@@ -100,7 +100,7 @@ The bottle illustrations are placeholders: swap the SVG paths in `data/products.
 - **Stock limits:** quantities can't go above `stock_count`. Sold-out products can't be added.
 - **Shipping:** Standard is $12, or free when the subtotal is $150 or more. Express is $28. Change these in `Cart.shippingOptions()` and `FREE_SHIPPING_THRESHOLD` in `scripts/cart.js`.
 - **Checkout steps:** each step is in the URL (`checkout.html#shipping`, `#review`, `#confirmed`), so the browser's Back button works. Shipping details are kept in `sessionStorage` for the current browser session only.
-- **Placing an order:** customers must be signed in. Guests who reach the review step are asked to sign in or create an account, and come straight back with their bag and details intact. The browser sends only product IDs, quantities, the address and the shipping method. The server prices the order from its own products table, checks stock, and saves it against the signed-in customer with a unique order number and tracking number. The bag is then emptied. Payment is simulated: the order is saved with status Processing without calling any gateway, and the products' stock is reduced in the same transaction. A real payment step would go in `createOrder` in `server/orders.js`, before the order is saved.
+- **Placing an order:** customers must be signed in. Guests who reach the review step are asked to sign in or create an account, and come straight back with their bag and details intact. The browser sends only product IDs, quantities, the address, the shipping method and the promo code. The server prices the order from its own products table, checks stock, and starts a payment session. The order is saved only after Stripe confirms the payment; see [Payments](#payments-stripe).
 - `index.html#bag` opens the page with the bag drawer already open; the checkout page's "Edit bag" links use this.
 
 ## Accounts and security
@@ -140,3 +140,85 @@ Open `admin.html` (there's also an **Admin** link in the nav for admins).
 - **Expiry and usage limits:** in the admin form, "Ends on" is a calendar day; the code works until 23:59:59 that day in the admin's time zone. Total uses counts every order placed with the code; uses per customer counts that customer's orders. Limits are checked inside the order transaction, so two shoppers can't both take the last use. A guest can only be checked against the per-customer limit once they sign in, which is required before placing an order anyway. The admin list shows each code's state: Active, Inactive, Expired or Used up.
 - **Rate limit:** checking codes is limited to 30 attempts per IP address every 15 minutes, to slow down guessing.
 
+
+## Payments (Stripe)
+
+Step 2 of checkout ("Review and pay") takes payment with Stripe's Payment Element, using the Checkout Sessions API (`ui_mode: "elements"`). **Orders are written only by the webhook** after Stripe sends `checkout.session.completed` with `payment_status: "paid"`. The browser never creates an order.
+
+```
+browser                         server                              Stripe
+review step ── POST /api/checkout/sessions ─▶ price bag (DB prices, stock, promo)
+                                              create Checkout Session ─────────▶
+            ◀── client_secret ─────────────────
+Payment Element ── confirm() ────────────────────────────────────────────────────▶
+#processing ── poll GET /api/checkout/sessions/:id
+                                POST /api/stripe/webhook ◀── checkout.session.completed
+                                verify signature, amount, customer
+                                save order + take stock (one transaction)
+            ◀── status: paid, order ─ #confirmed
+```
+
+- **Checks at the webhook:**
+  - The signature is checked against `STRIPE_WEBHOOK_SECRET`, with a 5-minute tolerance.
+  - The amount, currency and customer must match the session the server stored.
+  - Repeat deliveries are ignored.
+- **Sold out after payment:** if the item sold out while the customer was paying, the payment is refunded in full and no order is created.
+- **Promo codes:** they are re-checked when the payment session is created, and sent to Stripe as a one-off coupon. Stripe's total must equal the server's total, or the session is cancelled.
+
+### Adding your Stripe keys (no code changes)
+
+Set these environment variables before `npm start`:
+
+| Variable | Where to find it |
+|---|---|
+| `STRIPE_SECRET_KEY` | Dashboard → Developers → API keys (`sk_test_…`) |
+| `STRIPE_PUBLISHABLE_KEY` | Same page (`pk_test_…`) |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_…` printed by `stripe listen` (local), or from the webhook endpoint you add in the Dashboard |
+| `PUBLIC_URL` | Optional. The site's public address, used for Stripe's return URL. Defaults to the request's host. |
+
+For local testing, run this in a second terminal:
+
+```
+stripe listen --forward-to localhost:3000/api/stripe/webhook
+```
+
+In production, add a webhook endpoint at `https://your-site/api/stripe/webhook` and subscribe it to these events:
+- `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
+- `checkout.session.async_payment_failed`
+- `checkout.session.expired`
+
+The key rules:
+- Live keys (`sk_live_…`) are refused unless you also set `STRIPE_ALLOW_LIVE=1`.
+- If only some of the keys are set, the server won't start, and it names the missing variables.
+
+### Demo mode (no keys)
+
+With no Stripe variables set, the server runs in demo mode, and the startup log says so.
+
+- **The payment form:** step 2 shows a clearly labelled test-card form in place of Stripe's.
+- **Test cards:**
+  - `4242 4242 4242 4242` succeeds.
+  - `4000 0000 0000 0002` is declined.
+- **Card details stay in the browser.** Only "succeed" or "decline" is sent to the server.
+- **Same webhook as Stripe:** on success, the server sends itself a signed `checkout.session.completed` event at `/api/stripe/webhook`. The order goes through the same webhook code as a real Stripe payment.
+
+Orders show how they were paid: "Paid · Stripe" or "Paid · Demo" in the admin dashboard, and a Payment line in the customer's order history.
+
+### End-to-end audit
+
+1. **Start the store:** run `npm start`, sign up as `you@example.com`, then run `npm run admin -- promote you@example.com`.
+2. **Create a promo code:** as admin, go to Admin → Promotions and create one (for example, `HALDEN20`, 20% off).
+3. **Shop with the code:** in a private window, sign up as a customer, add two perfumes, and apply the code in the bag.
+4. **Get to payment:** go to Checkout and fill in shipping. On Review and pay, the payment form loads. Check that the Pay button shows the discounted total.
+5. **Decline:** pay with `4000 0000 0000 0002`. You should see a decline message, and no order should appear.
+6. **Pay:**
+   - Pay with `4242 4242 4242 4242` (expiry `12/34`, CVC `123`).
+   - You'll see "Processing…", then "Confirming your payment…", then the confirmation with the order and tracking numbers.
+   - With real keys, `stripe listen` shows the webhook being delivered.
+7. **Check the customer's history:** open Account → Order history. The order shows the items, the discount, "Payment: paid…" and the status Processing.
+8. **Fulfil the order:**
+   - In Admin → Orders, the order shows the discount and "Paid · Demo/Stripe".
+   - Set its status to Shipped, then Delivered.
+   - The promo's use count goes up by one, and the stock drops by the quantities ordered.
+9. **Check the status:** reload the customer's order history. The status now reads Delivered.

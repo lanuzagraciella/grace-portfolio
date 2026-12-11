@@ -1,10 +1,14 @@
-// Atelier store server: serves the storefront and a small JSON API for accounts and orders.
+// Store server: serves the storefront and a small JSON API for accounts, payments and orders.
 // Run from store/:  npm start   (or: node server/server.js)
 //
 // Environment:
 //   PORT=3000            HOST=127.0.0.1
 //   DB_FILE=server/var/atelier.db
 //   SECURE_COOKIES=1     set when served over HTTPS (adds the Secure flag to the session cookie)
+//   PUBLIC_URL=https://shop.example.com   where customers reach the site (Stripe's return URL);
+//                        defaults to the address the request came in on
+//   STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET
+//                        Stripe test keys. Without them, checkout runs in demo payment mode.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -14,9 +18,11 @@ const orders = require("./orders");
 const admin = require("./admin");
 const products = require("./products");
 const discounts = require("./discounts");
+const payments = require("./payments");
 
 const ROOT = path.resolve(__dirname, "..");
 const MAX_BODY = 32 * 1024;
+const MAX_WEBHOOK_BODY = 512 * 1024; // Stripe events are larger than our own requests
 
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -33,18 +39,28 @@ const SECURITY_HEADERS = {
   "Cross-Origin-Opener-Policy": "same-origin",
   "Content-Security-Policy": [
     "default-src 'self'",
-    "script-src 'self'",
+    // Stripe.js and the Payment Element (sources from Stripe's CSP guide). Card details are
+    // typed into Stripe's own iframes, so this page's scripts never see them.
+    "script-src 'self' https://js.stripe.com https://*.js.stripe.com",
+    "frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", // inline style attributes set CSS variables
     "font-src https://fonts.gstatic.com",
-    "img-src 'self' data:",
-    "connect-src 'self'",
+    "img-src 'self' data: https://*.stripe.com",
+    "connect-src 'self' https://api.stripe.com https://fonts.googleapis.com",
     "form-action 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'"
   ].join("; ")
 };
 
-function createServer({ dbFile = process.env.DB_FILE || path.join(__dirname, "var", "atelier.db"), secureCookies = process.env.SECURE_COOKIES === "1" } = {}) {
+function createServer({
+  dbFile = process.env.DB_FILE || path.join(__dirname, "var", "atelier.db"),
+  secureCookies = process.env.SECURE_COOKIES === "1",
+  publicUrl = process.env.PUBLIC_URL || "",
+  payments: paymentOptions = {},
+  unpaidOrders = false // test suite only: lets POST /api/orders create an order without payment
+} = {}) {
+  const pay = payments.loadConfig(paymentOptions);
   const db = db_.open(dbFile);
 
   // ---- Live product updates (Server-Sent Events) ---------------------------------
@@ -86,6 +102,20 @@ function createServer({ dbFile = process.env.DB_FILE || path.join(__dirname, "va
     res.setHeader("Cache-Control", "no-store");
     const route = req.method + " " + url.pathname;
 
+    // ---- Stripe webhook. Authenticated by its signature, not by a cookie, so it comes before
+    // the CSRF and session checks. Orders are only ever written here, after a confirmed payment.
+    if (route === "POST /api/stripe/webhook") {
+      const raw = await readRaw(req, MAX_WEBHOOK_BODY);
+      if (!payments.verifySignature(raw, req.headers["stripe-signature"], pay.webhookSecret)) {
+        return json(res, 400, { error: "Invalid signature." });
+      }
+      let event;
+      try { event = JSON.parse(raw.toString("utf8")); } catch (e) { return json(res, 400, { error: "Invalid payload." }); }
+      const outcome = await payments.handleEvent(db, pay, event, broadcastProducts);
+      if (outcome.result && outcome.result !== "duplicate") console.log("stripe webhook:", event.type, event.data.object.id, outcome.result);
+      return json(res, 200, { received: true });
+    }
+
     if (req.method !== "GET" && req.method !== "HEAD") {
       // CSRF: state-changing requests must be JSON (which a cross-site HTML form can't send)
       // and, when the browser says where they came from, come from this site.
@@ -103,6 +133,36 @@ function createServer({ dbFile = process.env.DB_FILE || path.join(__dirname, "va
     const ip = req.socket.remoteAddress || "";
 
     if (route === "GET /api/auth/me") return json(res, 200, { user: publicUser(user) });
+
+    // Which payment UI the checkout page should load. The publishable key is public by design.
+    if (route === "GET /api/payments/config") {
+      return json(res, 200, { provider: pay.mode, publishable_key: pay.mode === "stripe" ? pay.publishableKey : null });
+    }
+
+    // ---- Checkout: payment sessions for the signed-in customer ------------------------
+    if (url.pathname === "/api/checkout/sessions" || url.pathname.startsWith("/api/checkout/sessions/")) {
+      if (!user) return json(res, 401, { error: "Sign in to continue." });
+      try {
+        if (route === "POST /api/checkout/sessions") {
+          if (auth.rateLimited("checkout:" + user.id, 60)) return json(res, 429, { error: "Too many attempts. Try again in a few minutes." });
+          const origin = publicUrl.replace(/\/+$/, "") || (secureCookies ? "https://" : "http://") + req.headers.host;
+          return json(res, 201, { session: await payments.startCheckout(db, pay, user, await readJson(req), origin) });
+        }
+        const m = url.pathname.match(/^\/api\/checkout\/sessions\/(cs_[A-Za-z0-9_]{1,250})(\/demo-confirm)?$/);
+        if (m && req.method === "GET" && !m[2]) {
+          const s = payments.sessionStatus(db, user, m[1]);
+          return s ? json(res, 200, { session: s }) : json(res, 404, { error: "Payment session not found." });
+        }
+        if (m && req.method === "POST" && m[2]) {
+          const body = (await readJson(req)) || {};
+          return json(res, 202, payments.demoConfirm(db, pay, user, m[1], body.outcome, server.address().port));
+        }
+      } catch (err) {
+        if (err instanceof orders.OrderError || err instanceof payments.PaymentError) return json(res, err.status, { error: err.message, fields: err.details });
+        throw err;
+      }
+      return json(res, 404, { error: "Not found." });
+    }
 
     // ---- Public product data: the storefront reads live price and stock from here ----
     if (route === "GET /api/products") return json(res, 200, { products: admin.listProducts(db).map(publicProduct) });
@@ -181,9 +241,11 @@ function createServer({ dbFile = process.env.DB_FILE || path.join(__dirname, "va
       if (route === "GET /api/orders") return json(res, 200, { orders: orders.listOrders(db, user.id) });
 
       if (route === "POST /api/orders") {
+        // Orders come from confirmed payments (the webhook above), never straight from the browser.
+        if (!unpaidOrders) return json(res, 410, { error: "Orders are placed through checkout once payment is confirmed." });
         const body = await readJson(req);
         try {
-          const order = orders.createOrder(db, user, body);
+          const order = orders.createUnpaidOrder(db, user, body);
           broadcastProducts(order.items.map((i) => i.product_id)); // stock went down
           return json(res, 201, { order });
         } catch (err) {
@@ -236,7 +298,8 @@ function createServer({ dbFile = process.env.DB_FILE || path.join(__dirname, "va
     return json(res, 404, { error: "Not found." });
   }
 
-  server.locals = { db }; // for tests and tooling
+  server.locals = { db, payments: pay }; // for tests and tooling
+  server.paymentMode = pay.mode;
   server.on("close", () => {
     clearInterval(heartbeat);
     for (const r of streams) r.end();
@@ -289,6 +352,19 @@ function readCookie(req, name) {
   }
   return null;
 }
+function readRaw(req, limit) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on("data", (c) => {
+      size += c.length;
+      if (size > limit) { reject(Object.assign(new Error("Body too large"), { status: 413 })); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("error", reject);
+  });
+}
 function readJson(req) {
   return new Promise((resolve, reject) => {
     let size = 0;
@@ -311,5 +387,11 @@ module.exports = { createServer };
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3000;
   const host = process.env.HOST || "127.0.0.1";
-  createServer().listen(port, host, () => console.log(`Atelier store running at http://${host === "0.0.0.0" ? "localhost" : host}:${port}`));
+  const server = createServer();
+  server.listen(port, host, () => {
+    console.log(`Halden store running at http://${host === "0.0.0.0" ? "localhost" : host}:${port}`);
+    console.log(server.paymentMode === "stripe"
+      ? "Payments: Stripe (test mode). Webhook endpoint: POST /api/stripe/webhook"
+      : "Payments: DEMO mode (no Stripe keys set). Checkout uses a stand-in for Stripe; no card is charged.");
+  });
 }

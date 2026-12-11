@@ -99,6 +99,7 @@
     [a.firstName + " " + a.lastName, a.address1, a.address2, [a.city, a.region, a.postalCode].filter(Boolean).join(", "), COUNTRIES[a.country] || a.country]
       .filter(Boolean).forEach(function (line, n) { if (n) addr.appendChild(el("br")); addr.appendChild(document.createTextNode(line)); });
     meta.append(block("Ship to", addr), block("Method", document.createTextNode(o.shipping.label + " · " + o.shipping.detail)));
+    if (o.payment) meta.append(block("Payment", document.createTextNode(o.payment.provider === "stripe" ? "Paid with Stripe (test mode)" : "Paid in demo mode (no card charged)")));
 
     var totals = el("dl", "summary__totals");
     totals.append(

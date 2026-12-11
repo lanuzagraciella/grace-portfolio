@@ -27,7 +27,7 @@ const product = async (id) => (await fetch(base + "/api/products").then((r) => r
 
 let boss, shopper, shopperOrder;
 before(async () => {
-  server = createServer({ dbFile: ":memory:" });
+  server = createServer({ dbFile: ":memory:", unpaidOrders: true });
   db = server.locals.db;
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${server.address().port}`;
