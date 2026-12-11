@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+<defs>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+<linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe9de"/><stop offset=".45" stop-color="#e2d9c9"/><stop offset="1" stop-color="#c9bda8"/></linearGradient><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f3ec"/><stop offset=".45" stop-color="#ebe6dc"/><stop offset="1" stop-color="#d3ccbe"/></linearGradient>
+</defs>
+<rect width="800" height="760" fill="#efece4"/>
+<rect y="760" width="800" height="240" fill="#e4e0d6"/>
+<line x1="0" y1="760.5" x2="800" y2="760.5" stroke="#222120" stroke-width="1" vector-effect="non-scaling-stroke"/>
+<ellipse cx="400" cy="806" rx="180" ry="20" fill="#222120" opacity=".2" filter="url(#blur)"/>
+<rect x="240" y="764" width="320" height="34" rx="13" fill="url(#a)"/><line x1="250" y1="779" x2="550" y2="779" stroke="#fff" stroke-opacity=".35"/><rect x="248" y="728" width="320" height="34" rx="13" fill="url(#b)"/><line x1="258" y1="743" x2="558" y2="743" stroke="#fff" stroke-opacity=".35"/><rect x="240" y="692" width="320" height="34" rx="13" fill="url(#a)"/><line x1="250" y1="707" x2="550" y2="707" stroke="#fff" stroke-opacity=".35"/><rect x="248" y="656" width="320" height="34" rx="13" fill="url(#b)"/><line x1="258" y1="671" x2="558" y2="671" stroke="#fff" stroke-opacity=".35"/><rect x="372" y="654" width="22" height="146" fill="#d9cfbd" opacity=".9"/>
+</svg>

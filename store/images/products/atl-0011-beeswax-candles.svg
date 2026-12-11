@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+<defs>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+<linearGradient id="w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f1e6c8"/><stop offset=".45" stop-color="#e4d3a4"/><stop offset="1" stop-color="#c8b27c"/></linearGradient>
+</defs>
+<rect width="800" height="760" fill="#efece4"/>
+<rect y="760" width="800" height="240" fill="#e4e0d6"/>
+<line x1="0" y1="760.5" x2="800" y2="760.5" stroke="#222120" stroke-width="1" vector-effect="non-scaling-stroke"/>
+<ellipse cx="400" cy="806" rx="220" ry="20" fill="#222120" opacity=".2" filter="url(#blur)"/>
+<rect x="240" y="440" width="156" height="360" rx="6" fill="url(#w)"/>
+<ellipse cx="318" cy="440" rx="78" ry="14" fill="#d9c793"/>
+<ellipse cx="318" cy="442" rx="68" ry="9" fill="#cfbb84"/>
+<line x1="318" y1="440" x2="320" y2="418" stroke="#222120" stroke-width="3" stroke-linecap="round"/><rect x="414" y="550" width="156" height="250" rx="6" fill="url(#w)"/>
+<ellipse cx="492" cy="550" rx="78" ry="14" fill="#d9c793"/>
+<ellipse cx="492" cy="552" rx="68" ry="9" fill="#cfbb84"/>
+<line x1="492" y1="550" x2="494" y2="528" stroke="#222120" stroke-width="3" stroke-linecap="round"/>
+</svg>

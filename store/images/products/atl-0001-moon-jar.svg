@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+<defs>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+<radialGradient id="g" cx="32%" cy="26%" r="85%">
+<stop offset="0" stop-color="#fffefb"/><stop offset=".5" stop-color="#f2efe8"/><stop offset="1" stop-color="#d6d0c4"/></radialGradient>
+</defs>
+<rect width="800" height="760" fill="#efece4"/>
+<rect y="760" width="800" height="240" fill="#e4e0d6"/>
+<line x1="0" y1="760.5" x2="800" y2="760.5" stroke="#222120" stroke-width="1" vector-effect="non-scaling-stroke"/>
+<ellipse cx="400" cy="806" rx="170" ry="20" fill="#222120" opacity=".2" filter="url(#blur)"/>
+<ellipse cx="400" cy="592" rx="196" ry="208" fill="url(#g)"/>
+<rect x="330" y="372" width="140" height="26" rx="6" fill="#ece8df"/>
+<ellipse cx="400" cy="373" rx="70" ry="9" fill="#ddd7cb"/>
+</svg>

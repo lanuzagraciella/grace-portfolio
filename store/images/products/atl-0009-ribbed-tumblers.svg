@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+<defs>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+<linearGradient id="gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#f5f5f1"/><stop offset="1" stop-color="#e2e1db"/></linearGradient>
+</defs>
+<rect width="800" height="760" fill="#efece4"/>
+<rect y="760" width="800" height="240" fill="#e4e0d6"/>
+<line x1="0" y1="760.5" x2="800" y2="760.5" stroke="#222120" stroke-width="1" vector-effect="non-scaling-stroke"/>
+<ellipse cx="400" cy="806" rx="220" ry="20" fill="#222120" opacity=".2" filter="url(#blur)"/>
+<rect x="238" y="590" width="144" height="210" rx="10" fill="url(#gl)" opacity=".8"/>
+<rect x="238" y="766" width="144" height="34" rx="10" fill="#e6e8e3"/>
+<line x1="248" y1="600" x2="248" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="260" y1="600" x2="260" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="272" y1="600" x2="272" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="284" y1="600" x2="284" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="296" y1="600" x2="296" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="308" y1="600" x2="308" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="320" y1="600" x2="320" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="332" y1="600" x2="332" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="344" y1="600" x2="344" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="356" y1="600" x2="356" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="368" y1="600" x2="368" y2="790" stroke="#222120" stroke-opacity=".1"/>
+<rect x="238" y="590" width="144" height="210" rx="10" fill="none" stroke="#222120" stroke-opacity=".28" stroke-width="2"/>
+<ellipse cx="310" cy="590" rx="72" ry="10" fill="#fafaf7" stroke="#222120" stroke-opacity=".2"/>
+<line x1="260" y1="614" x2="260" y2="770" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/><rect x="428" y="590" width="144" height="210" rx="10" fill="url(#gl)" opacity=".8"/>
+<rect x="428" y="766" width="144" height="34" rx="10" fill="#e6e8e3"/>
+<line x1="438" y1="600" x2="438" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="450" y1="600" x2="450" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="462" y1="600" x2="462" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="474" y1="600" x2="474" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="486" y1="600" x2="486" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="498" y1="600" x2="498" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="510" y1="600" x2="510" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="522" y1="600" x2="522" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="534" y1="600" x2="534" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="546" y1="600" x2="546" y2="790" stroke="#222120" stroke-opacity=".1"/><line x1="558" y1="600" x2="558" y2="790" stroke="#222120" stroke-opacity=".1"/>
+<rect x="428" y="590" width="144" height="210" rx="10" fill="none" stroke="#222120" stroke-opacity=".28" stroke-width="2"/>
+<ellipse cx="500" cy="590" rx="72" ry="10" fill="#fafaf7" stroke="#222120" stroke-opacity=".2"/>
+<line x1="450" y1="614" x2="450" y2="770" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+<defs>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+<radialGradient id="g" cx="32%" cy="26%" r="85%">
+<stop offset="0" stop-color="#fffefb"/><stop offset=".5" stop-color="#f2efe8"/><stop offset="1" stop-color="#d6d0c4"/></radialGradient>
+</defs>
+<rect width="800" height="760" fill="#efece4"/>
+<rect y="760" width="800" height="240" fill="#e4e0d6"/>
+<line x1="0" y1="760.5" x2="800" y2="760.5" stroke="#222120" stroke-width="1" vector-effect="non-scaling-stroke"/>
+<ellipse cx="400" cy="806" rx="230" ry="20" fill="#222120" opacity=".2" filter="url(#blur)"/>
+<path d="M388 640 C450 640 450 745 374 740" fill="none" stroke="#ddd7cb" stroke-width="16" stroke-linecap="round"/>
+<path d="M205 610 H395 L378 765 Q374 800 342 800 H258 Q226 800 222 765 Z" fill="url(#g)"/>
+<ellipse cx="300" cy="610" rx="95" ry="15" fill="#e2ddd2"/><path d="M602 669 C653 669 653 755 591 751" fill="none" stroke="#ddd7cb" stroke-width="13" stroke-linecap="round"/>
+<path d="M452 644 H608 L594 771 Q591 800 564 800 H496 Q469 800 466 771 Z" fill="url(#g)"/>
+<ellipse cx="530" cy="644" rx="78" ry="12" fill="#e2ddd2"/>
+</svg>

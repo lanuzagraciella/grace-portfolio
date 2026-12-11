@@ -26,8 +26,8 @@
         <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="drawer">
           <span></span><span class="visually-hidden">Menu</span>
         </button>
-        <a href="#" aria-current="page">Shop</a>
-        <a href="#">Collections</a>
+        <a href="#shop" data-filter-link="all" aria-current="page">Shop</a>
+        <a href="#shop">Collections</a>
         <a href="#">Journal</a>
         <a href="#">About</a>
       </div>
@@ -45,8 +45,8 @@
   <div class="drawer" id="drawer" hidden>
     <div class="container">
       <ul role="list">
-        <li><a href="#">Shop</a></li>
-        <li><a href="#">Collections</a></li>
+        <li><a href="#shop" data-filter-link="all">Shop</a></li>
+        <li><a href="#shop">Collections</a></li>
         <li><a href="#">Journal</a></li>
         <li><a href="#">About</a></li>
         <li><a href="#">Search</a></li>
@@ -70,7 +70,7 @@
       </div>
 
       <div class="hero__meta">
-        <a class="btn" href="#">Explore the edit</a>
+        <a class="btn" href="#shop">Explore the edit</a>
         <a class="link eyebrow" href="#">Read the story</a>
       </div>
     </div>
@@ -83,6 +83,25 @@
       </div>
     </div>
   </div>
+  </section>
+
+  <!-- ============================== Catalog ============================== -->
+  <section class="section catalog" id="shop" aria-labelledby="catalog-title">
+    <div class="container">
+      <header class="section-head">
+        <div class="stack" style="--stack-space: var(--space-3)">
+          <p class="eyebrow">Winter Edition</p>
+          <h2 id="catalog-title">The collection</h2>
+        </div>
+        <p class="eyebrow muted" id="catalog-status" role="status" aria-live="polite">12 products</p>
+      </header>
+
+      <div class="filters" id="catalog-filters" role="group" aria-label="Filter by category"></div>
+
+      <div class="catalog-grid" id="catalog-grid">
+        <noscript><p class="muted">Turn on JavaScript to browse the collection.</p></noscript>
+      </div>
+    </div>
   </section>
 
   <!-- ============================ Statement ============================= -->
@@ -158,10 +177,10 @@
       <nav class="md:span-4" aria-label="Footer: shop">
         <p class="eyebrow" style="margin-bottom: var(--space-4)">Shop</p>
         <ul role="list">
-          <li><a href="#">Ceramics</a></li>
-          <li><a href="#">Linen</a></li>
-          <li><a href="#">Home</a></li>
-          <li><a href="#">Gift cards</a></li>
+          <li><a href="#shop" data-filter-link="ceramics">Ceramics</a></li>
+          <li><a href="#shop" data-filter-link="linen">Linen</a></li>
+          <li><a href="#shop" data-filter-link="glassware">Glassware</a></li>
+          <li><a href="#shop" data-filter-link="home">Home</a></li>
         </ul>
       </nav>
       <nav class="md:span-4" aria-label="Footer: studio">
@@ -181,6 +200,29 @@
   </div>
 </footer>
 
+<!-- ========================== Product details =========================== -->
+<dialog class="detail" id="product-dialog" aria-labelledby="detail-title">
+  <div class="detail__inner">
+    <div class="detail__media"><img src="" alt="" width="800" height="1000"></div>
+    <div class="detail__body stack">
+      <div class="detail__top">
+        <p class="eyebrow muted detail__category"></p>
+        <button class="detail__close" type="button" aria-label="Close details">Close</button>
+      </div>
+      <h2 class="detail__title" id="detail-title"></h2>
+      <p class="detail__price"></p>
+      <hr>
+      <p class="detail__description muted"></p>
+      <dl class="detail__meta">
+        <div><dt class="eyebrow muted">Availability</dt><dd class="detail__stock"></dd></div>
+        <div><dt class="eyebrow muted">Reference</dt><dd class="detail__ref"></dd></div>
+      </dl>
+    </div>
+  </div>
+</dialog>
+
+<script src="data/products.js" defer></script>
+<script src="scripts/catalog.js" defer></script>
 <script src="scripts/nav.js" defer></script>
 </body>
 </html>
