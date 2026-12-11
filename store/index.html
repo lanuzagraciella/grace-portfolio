@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Objects for considered living. Ceramics, linen and home goods made in small batches.">
+<meta name="theme-color" content="#f7f5f0">
+<title>Atelier — Objects for considered living</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500&display=swap">
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<!-- ============================ Sticky header ============================ -->
+<header class="site-header" id="site-header">
+  <div class="announce">Complimentary shipping on orders over $150</div>
+
+  <div class="container">
+    <nav class="nav" aria-label="Primary">
+      <div class="nav__primary">
+        <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="drawer">
+          <span></span><span class="visually-hidden">Menu</span>
+        </button>
+        <a href="#" aria-current="page">Shop</a>
+        <a href="#">Collections</a>
+        <a href="#">Journal</a>
+        <a href="#">About</a>
+      </div>
+
+      <a class="wordmark" href="#" aria-label="Atelier, home">Atelier</a>
+
+      <div class="nav__utility">
+        <a class="hide-mobile" href="#">Search</a>
+        <a class="hide-mobile" href="#">Account</a>
+        <a href="#" aria-label="Bag, 0 items">Bag<span class="bag-count" aria-hidden="true">0</span></a>
+      </div>
+    </nav>
+  </div>
+
+  <div class="drawer" id="drawer" hidden>
+    <div class="container">
+      <ul role="list">
+        <li><a href="#">Shop</a></li>
+        <li><a href="#">Collections</a></li>
+        <li><a href="#">Journal</a></li>
+        <li><a href="#">About</a></li>
+        <li><a href="#">Search</a></li>
+        <li><a href="#">Account</a></li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ================================ Hero ================================ -->
+  <section class="hero-wrap" aria-labelledby="hero-title">
+  <div class="container hero">
+    <div class="hero__copy">
+      <p class="eyebrow">Winter Edition — No. 04</p>
+
+      <div class="stack" style="--stack-space: var(--space-6)">
+        <h1 id="hero-title">Objects for <em>considered</em> living.</h1>
+        <p class="lead">Stoneware, linen and quiet essentials, made in small batches by hand and built to outlast the season.</p>
+      </div>
+
+      <div class="hero__meta">
+        <a class="btn" href="#">Explore the edit</a>
+        <a class="link eyebrow" href="#">Read the story</a>
+      </div>
+    </div>
+
+    <div class="hero__media" role="img" aria-label="A porcelain vase on a pale plinth">
+      <div class="plinth"></div>
+      <div class="vessel"></div>
+      <div class="hero__caption eyebrow">
+        <span>Vessel 01</span><span>Glazed porcelain</span>
+      </div>
+    </div>
+  </div>
+  </section>
+
+  <!-- ============================ Statement ============================= -->
+  <section class="section">
+    <div class="container grid">
+      <p class="eyebrow md:span-4">The studio</p>
+      <div class="stack md:span-8" style="--stack-space: var(--space-6)">
+        <p class="statement">Fewer things, made well, kept for a lifetime.</p>
+        <p class="muted">We work with a small circle of makers across Portugal, Japan and the Pacific Northwest. Every piece is produced in limited runs, finished by hand, and chosen to sit quietly in a room for decades rather than seasons.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ Principles ============================ -->
+  <section class="section">
+    <div class="container">
+      <header class="section-head">
+        <h2>Our principles</h2>
+        <a class="link eyebrow" href="#">About the studio</a>
+      </header>
+
+      <div class="principles">
+        <article class="stack">
+          <span class="principles__num">i.</span>
+          <h3>Material first</h3>
+          <p class="muted">Natural clays, undyed flax and solid timber, sourced as close to the workshop as we can.</p>
+        </article>
+        <article class="stack">
+          <span class="principles__num">ii.</span>
+          <h3>Small batches</h3>
+          <p class="muted">Each run is limited to what our makers can finish properly, so nothing sits in a warehouse.</p>
+        </article>
+        <article class="stack">
+          <span class="principles__num">iii.</span>
+          <h3>Made to last</h3>
+          <p class="muted">We repair what we sell. Every object carries a lifetime care promise.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== Layout reference (dev only) ==================== -->
+  <section class="section" aria-labelledby="scale-title">
+    <div class="container grid">
+      <div class="stack md:span-4" style="--stack-space: var(--space-4)">
+        <p class="eyebrow">System</p>
+        <h2 id="scale-title">Spacing scale</h2>
+        <p class="muted">A 4px base on an 8px rhythm. Section padding, page margins and gutters scale fluidly between mobile and desktop. Remove this block before launch.</p>
+      </div>
+      <div class="scale md:span-7 md:start-8" aria-hidden="true">
+        <div class="scale__row"><span>--space-2</span><span class="muted">8</span><span class="scale__bar" style="width: var(--space-2)"></span></div>
+        <div class="scale__row"><span>--space-4</span><span class="muted">16</span><span class="scale__bar" style="width: var(--space-4)"></span></div>
+        <div class="scale__row"><span>--space-5</span><span class="muted">24</span><span class="scale__bar" style="width: var(--space-5)"></span></div>
+        <div class="scale__row"><span>--space-6</span><span class="muted">32</span><span class="scale__bar" style="width: var(--space-6)"></span></div>
+        <div class="scale__row"><span>--space-7</span><span class="muted">48</span><span class="scale__bar" style="width: var(--space-7)"></span></div>
+        <div class="scale__row"><span>--space-8</span><span class="muted">64</span><span class="scale__bar" style="width: var(--space-8)"></span></div>
+        <div class="scale__row"><span>--space-9</span><span class="muted">96</span><span class="scale__bar" style="width: var(--space-9)"></span></div>
+        <div class="scale__row"><span>--space-10</span><span class="muted">128</span><span class="scale__bar" style="width: var(--space-10)"></span></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- =============================== Footer ================================ -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="grid">
+      <div class="stack md:span-4" style="--stack-space: var(--space-4)">
+        <a class="wordmark" href="#">Atelier</a>
+        <p class="muted">Objects for considered living.</p>
+      </div>
+      <nav class="md:span-4" aria-label="Footer: shop">
+        <p class="eyebrow" style="margin-bottom: var(--space-4)">Shop</p>
+        <ul role="list">
+          <li><a href="#">Ceramics</a></li>
+          <li><a href="#">Linen</a></li>
+          <li><a href="#">Home</a></li>
+          <li><a href="#">Gift cards</a></li>
+        </ul>
+      </nav>
+      <nav class="md:span-4" aria-label="Footer: studio">
+        <p class="eyebrow" style="margin-bottom: var(--space-4)">Studio</p>
+        <ul role="list">
+          <li><a href="#">About</a></li>
+          <li><a href="#">Journal</a></li>
+          <li><a href="#">Care &amp; repairs</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="footer__base">
+      <span>&copy; <span id="year">2026</span> Atelier</span>
+      <span>Shipping &amp; returns · Privacy · Terms</span>
+    </div>
+  </div>
+</footer>
+
+<script src="scripts/nav.js" defer></script>
+</body>
+</html>
