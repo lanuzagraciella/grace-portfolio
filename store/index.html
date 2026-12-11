@@ -214,7 +214,7 @@
         <p class="eyebrow muted detail__category"></p>
         <button class="detail__close" type="button" aria-label="Close details">Close</button>
       </div>
-      <h2 class="detail__title" id="detail-title"></h2>
+      <h2 class="detail__title" id="detail-title" tabindex="-1"></h2>
       <p class="detail__price"></p>
       <hr>
       <p class="detail__description muted"></p>
@@ -223,6 +223,11 @@
         <div><dt class="eyebrow muted">Availability</dt><dd class="detail__stock"></dd></div>
         <div><dt class="eyebrow muted">Reference</dt><dd class="detail__ref"></dd></div>
       </dl>
+      <section class="related" aria-labelledby="related-title" hidden data-related>
+        <h3 class="eyebrow related__title" id="related-title">Recommended for you</h3>
+        <p class="visually-hidden" aria-live="polite" data-related-status></p>
+        <ul class="related__list" data-related-list></ul>
+      </section>
     </div>
   </div>
 </dialog>

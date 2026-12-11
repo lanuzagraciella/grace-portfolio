@@ -145,9 +145,14 @@
   var shownProduct = null;
   function openDetails(p, trigger) {
     lastTrigger = trigger;
+    showProduct(p);
+    dialog.showModal();
+  }
+  // Shared by the cards and by the recommendations inside the dialog.
+  function showProduct(p) {
     shownProduct = p;
     paintDetails(p);
-    dialog.showModal();
+    loadRelated(p);
   }
   function paintDetails(p) {
     var img = dialog.querySelector(".detail__media img");
@@ -169,10 +174,123 @@
     if (p.stock_count === 0) add.removeAttribute("data-add-to-cart");
     else add.setAttribute("data-add-to-cart", p.product_id);
   }
+  // ---- Recommended for you ------------------------------------------------
+  // Two products from the same category, fetched from the server's database each time the
+  // dialog shows a product. A skeleton holds the space while they load.
+  var RELATED_COUNT = 2;
+  var MIN_SKELETON_MS = 300; // on a fast connection, avoid a one-frame flash of the skeleton
+  var related = dialog.querySelector("[data-related]");
+  var relatedList = dialog.querySelector("[data-related-list]");
+  var relatedStatus = dialog.querySelector("[data-related-status]");
+  var relatedRequest = 0;
+  var relatedItems = {}; // product_id -> list item, for live price and stock updates
+
+  function findProduct(id) {
+    if (window.Products && Products.get(id)) return Products.get(id);
+    for (var i = 0; i < PRODUCTS.length; i++) if (PRODUCTS[i].product_id === id) return PRODUCTS[i];
+    return null;
+  }
+
+  function fetchRelated(p) {
+    if (location.protocol === "file:") {
+      // Opened from disk there is no server, so apply the same rule to the bundled data.
+      var list = PRODUCTS.filter(function (q) { return q.category === p.category && q.product_id !== p.product_id; })
+        .sort(function (a, b) { return (b.stock_count > 0) - (a.stock_count > 0) || (a.product_id < b.product_id ? -1 : 1); });
+      return Promise.resolve(list.slice(0, RELATED_COUNT));
+    }
+    return fetch("/api/products/" + encodeURIComponent(p.product_id) + "/related?limit=" + RELATED_COUNT, { credentials: "same-origin" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (d) { return d.products || []; });
+  }
+
+  function showSkeleton() {
+    relatedList.textContent = "";
+    relatedItems = {};
+    for (var i = 0; i < RELATED_COUNT; i++) {
+      var li = el("li", "related__item is-skeleton");
+      li.setAttribute("aria-hidden", "true");
+      var media = el("span", "related__media skeleton");
+      var text = el("span", "related__text");
+      text.appendChild(el("span", "skeleton skeleton--line"));
+      text.appendChild(el("span", "skeleton skeleton--line skeleton--short"));
+      li.appendChild(media); li.appendChild(text);
+      relatedList.appendChild(li);
+    }
+  }
+
+  function paintRelated(li, p) {
+    li.querySelector(".related__price").textContent = currency.format(p.price);
+    var stock = li.querySelector(".related__stock");
+    stock.textContent = stockLabel(p.stock_count);
+    stock.hidden = p.stock_count > LOW_STOCK;
+    li.classList.toggle("is-sold-out", p.stock_count === 0);
+    li.querySelector("button").setAttribute("aria-label", "View details: " + p.title + ", " + currency.format(p.price) +
+      (p.stock_count === 0 ? ", out of stock" : ""));
+  }
+
+  function renderRelated(list) {
+    relatedList.textContent = "";
+    relatedItems = {};
+    list.forEach(function (fresh) {
+      // Use the page's own product object so Add to cart and live updates keep working after a click.
+      var p = findProduct(fresh.product_id) || fresh;
+      var li = el("li", "related__item is-entering");
+      var btn = el("button", "related__link");
+      btn.type = "button";
+      var media = el("span", "related__media");
+      var img = el("img");
+      img.src = p.image; img.alt = ""; img.width = 160; img.height = 200; img.loading = "lazy";
+      media.appendChild(img);
+      var text = el("span", "related__text");
+      text.appendChild(el("span", "related__name", p.title));
+      var meta = el("span", "related__meta");
+      meta.appendChild(el("span", "related__price"));
+      meta.appendChild(el("span", "related__stock"));
+      text.appendChild(meta);
+      btn.appendChild(media); btn.appendChild(text);
+      btn.addEventListener("click", function () {
+        showProduct(findProduct(p.product_id) || p);
+        dialog.scrollTop = 0;
+        dialog.querySelector(".detail__title").focus({ preventScroll: true });
+      });
+      li.appendChild(btn);
+      relatedList.appendChild(li);
+      relatedItems[p.product_id] = li;
+      paintRelated(li, p);
+    });
+    related.hidden = list.length === 0;
+    related.removeAttribute("aria-busy");
+    relatedStatus.textContent = list.length ? list.length + (list.length === 1 ? " recommendation" : " recommendations") + " loaded" : "";
+  }
+
+  function loadRelated(p) {
+    var request = ++relatedRequest; // a newer product wins if the shopper clicks quickly
+    related.hidden = false;
+    related.setAttribute("aria-busy", "true");
+    relatedStatus.textContent = "Loading recommendations";
+    showSkeleton();
+    var started = Date.now();
+    function current() { return request === relatedRequest && dialog.open; }
+    fetchRelated(p).then(function (list) {
+      setTimeout(function () { if (current()) renderRelated(list); }, Math.max(0, MIN_SKELETON_MS - (Date.now() - started)));
+    }, function () {
+      // Recommendations are a nice-to-have: if they can't load, the section quietly goes away.
+      if (!current()) return;
+      relatedList.textContent = "";
+      related.hidden = true;
+      related.removeAttribute("aria-busy");
+      relatedStatus.textContent = "";
+    });
+  }
+
   function closeDetails() { dialog.close(); }
   dialog.querySelector(".detail__close").addEventListener("click", closeDetails);
   dialog.addEventListener("click", function (e) { if (e.target === dialog) closeDetails(); }); // backdrop
-  dialog.addEventListener("close", function () { shownProduct = null; if (lastTrigger) lastTrigger.focus(); });
+  dialog.addEventListener("close", function () {
+    shownProduct = null;
+    relatedRequest++; // drop any recommendations still loading
+    if (lastTrigger) lastTrigger.focus();
+  });
 
   // ---- Live updates (price and stock edited in the admin dashboard) ---------
   if (window.Products) {
@@ -181,6 +299,7 @@
         var p = Products.get(c.id);
         if (cardById[c.id]) paint(cardById[c.id], p);
         if (shownProduct && shownProduct.product_id === c.id && dialog.open) paintDetails(p);
+        if (relatedItems[c.id] && dialog.open) paintRelated(relatedItems[c.id], p);
       });
     });
   }

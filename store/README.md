@@ -33,6 +33,8 @@ Settings (environment variables): `PORT` (default 3000), `HOST` (default 127.0.0
 - `server/db.js`: the SQLite schema. On start, new products in `data/products.js` are added and titles, descriptions, categories and images are refreshed. Price and stock are owned by the database once a product exists, so admin edits survive restarts.
 - `server/auth.js`: password hashing, sessions and the login rate limit.
 - `server/orders.js`: order creation and the owner-only order queries.
+- `server/products.js`: the related-products query.
+- `server/test/products.test.js`: recommendation tests.
 - `server/test/api.test.js`: API tests, including the isolation tests.
 - `admin.html`, `scripts/admin.js`: the admin dashboard.
 - `server/admin.js`: admin queries (summary, all orders, status changes, product edits) and the audit log.
@@ -62,7 +64,8 @@ Settings (environment variables): `PORT` (default 3000), `HOST` (default 127.0.0
 - Filter pills show a count per category. A new category in the data gets a pill automatically.
 - Filtering happens in place and updates the URL (`?category=linen`), so a filtered view can be linked to.
 - Footer and nav links with `data-filter-link="<category>"` jump to the catalog with that filter applied.
-- **View details** opens a dialog with the description, availability and reference. It has no add-to-cart button yet.
+- **View details** opens a dialog with the description, availability, reference and Add to cart.
+- **Recommended for you:** the dialog shows up to 2 other products from the same category, fetched from the database each time (`GET /api/products/:id/related`). The query is `WHERE category = <current category> AND product_id != <current id>`, with in-stock products first, then best sellers, then catalogue order. An animated skeleton holds the space while they load (shown for at least 300 ms so it doesn't flicker; the shimmer is turned off for people who prefer reduced motion). Clicking one shows that product in the same dialog. If the request fails or there are no other products in the category, the section is hidden. No outside service or AI model is involved. When the page is opened from disk without the server, the same rule runs on the bundled data.
 
 ## Layout rules
 - **Palette:** porcelain `#f7f5f0` background, charcoal `#222120` for text, rules and primary buttons.

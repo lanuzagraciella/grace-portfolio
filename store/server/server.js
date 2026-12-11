@@ -12,6 +12,7 @@ const db_ = require("./db");
 const auth = require("./auth");
 const orders = require("./orders");
 const admin = require("./admin");
+const products = require("./products");
 
 const ROOT = path.resolve(__dirname, "..");
 const MAX_BODY = 32 * 1024;
@@ -104,6 +105,13 @@ function createServer({ dbFile = process.env.DB_FILE || path.join(__dirname, "va
 
     // ---- Public product data: the storefront reads live price and stock from here ----
     if (route === "GET /api/products") return json(res, 200, { products: admin.listProducts(db).map(publicProduct) });
+    // Related products: same category, excluding the product itself. One SQL query, no outside service.
+    const relatedMatch = req.method === "GET" && /^\/api\/products\/([A-Za-z0-9-]{1,32})\/related$/.exec(url.pathname);
+    if (relatedMatch) {
+      const list = products.related(db, relatedMatch[1], url.searchParams.get("limit"));
+      if (!list) return json(res, 404, { error: "Product not found." });
+      return json(res, 200, { product_id: relatedMatch[1], products: list.map(publicProduct) });
+    }
     if (route === "GET /api/products/events") {
       res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store", Connection: "keep-alive", "X-Accel-Buffering": "no" });
       res.write("retry: 5000\n\n");

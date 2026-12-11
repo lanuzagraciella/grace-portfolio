@@ -86,6 +86,7 @@ function migrate(db) {
       line_total_cents INTEGER NOT NULL,
       PRIMARY KEY (order_id, product_id)
     );
+    CREATE INDEX IF NOT EXISTS idx_products_category ON products(category);
   `);
 
   // Columns added after the first release. SQLite has no ADD COLUMN IF NOT EXISTS.
