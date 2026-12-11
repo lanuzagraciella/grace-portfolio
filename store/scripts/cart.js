@@ -3,7 +3,10 @@
 (function () {
   var STORAGE_KEY = "atelier.cart.v1";
   var FREE_SHIPPING_THRESHOLD = 150;
-  var currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  // Whole prices show as "$48"; anything with cents always shows both digits ("$34.50", never "$34.5").
+  var whole = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  var cents = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
+  var currency = { format: function (n) { return (Number.isInteger(n) ? whole : cents).format(n); } };
   var currencyExact = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
   var byId = {};
@@ -145,8 +148,8 @@
       btn.textContent = "Added";
       announce(p.title + " added to bag. " + Cart.count() + " items in bag.");
     } else {
-      btn.textContent = res.reason === "max" ? "All in bag" : "Sold out";
-      announce(res.reason === "max" ? "All available " + p.title + " are already in your bag." : p.title + " is sold out.");
+      btn.textContent = res.reason === "max" ? "All in bag" : "Out of stock";
+      announce(res.reason === "max" ? "All available " + p.title + " are already in your bag." : p.title + " is out of stock.");
     }
     btn.classList.add("is-confirmed");
     clearTimeout(btn._t);
@@ -167,6 +170,7 @@
           '<button class="bag__close link-button" type="button">Close</button>' +
         '</header>' +
         '<div class="bag__progress"><p class="bag__progress-text"></p><div class="bag__bar"><span></span></div></div>' +
+        '<p class="bag__notice" hidden></p>' +
         '<div class="bag__body"><ul class="bag__list" role="list"></ul></div>' +
         '<footer class="bag__foot">' +
           '<dl class="bag__totals"><div><dt>Subtotal</dt><dd class="bag__subtotal"></dd></div></dl>' +
@@ -227,6 +231,9 @@
     var focusKey = active && bag.contains(active) ? active.getAttribute("data-key") : null;
 
     countEl.textContent = n ? "(" + n + ")" : "";
+    var noticeEl = bag.querySelector(".bag__notice");
+    noticeEl.textContent = notice;
+    noticeEl.hidden = !notice;
     subtotalEl.textContent = Cart.formatExact(sub);
 
     var left = FREE_SHIPPING_THRESHOLD - sub;
@@ -336,6 +343,7 @@
       clearTimeout(t);
       bag.classList.remove("is-closing");
       bag.close();
+      notice = "";
       document.documentElement.classList.remove("has-modal");
       if (lastTrigger && lastTrigger.focus) lastTrigger.focus();
     };
@@ -348,6 +356,27 @@
   });
 
   Cart.subscribe(function () { renderBadge(false); renderBag(); });
+
+  // ---- Live price and stock changes (from the admin dashboard) ---------------
+  // Product objects are updated in place, so prices are already current; stock limits are
+  // re-applied here, and the bag explains anything that changed for items in it.
+  var notice = "";
+  if (window.Products) {
+    Products.subscribe(function (changed) {
+      var before = {};
+      items.forEach(function (it) { before[it.id] = it.qty; });
+      var notes = [];
+      changed.forEach(function (c) {
+        if (!before[c.id]) return;
+        var p = byId[c.id];
+        if (p.stock_count === 0) notes.push(p.title + " is now out of stock and was removed from your bag.");
+        else if (p.stock_count < before[c.id]) notes.push("Only " + p.stock_count + " of " + p.title + " left, so your bag now has " + p.stock_count + ".");
+        else if (p.price !== c.before.price) notes.push(p.title + " is now " + currency.format(p.price) + ".");
+      });
+      if (notes.length) { notice = notes.join(" "); announce(notice); }
+      commit(items); // re-checks stock and re-renders the badge and bag
+    });
+  }
   renderBadge(false);
 
   // index.html#bag opens the drawer (used by "Edit bag" links from checkout)

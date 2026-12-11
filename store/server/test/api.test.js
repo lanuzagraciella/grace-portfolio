@@ -9,7 +9,7 @@ before(async () => {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${server.address().port}`;
 });
-after(() => new Promise((r) => server.close(r)));
+after(() => new Promise((r) => { server.close(r); server.closeAllConnections(); }));
 
 // Minimal client that keeps its own cookie, like one browser.
 function client() {

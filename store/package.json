@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server/server.js",
     "test": "node --disable-warning=ExperimentalWarning --test server/test/*.test.js",
-    "build:sql": "node tools/build-sql.js"
+    "build:sql": "node tools/build-sql.js",
+    "admin": "node --disable-warning=ExperimentalWarning server/admin-cli.js"
   }
 }

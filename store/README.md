@@ -1,6 +1,6 @@
 # Storefront foundation
 
-Storefront for a premium minimalist shop: sticky navigation, editorial hero, a filterable product catalog, a cart with a slide-out bag, a two-step checkout, and customer accounts with order history. Payment is simulated: no payment gateway is connected. Search still points to `#`.
+Storefront for a premium minimalist shop: sticky navigation, editorial hero, a filterable product catalog, a cart with a slide-out bag, a two-step checkout, customer accounts with order history, and an admin dashboard for orders and inventory. Payment is simulated: no payment gateway is connected. Search still points to `#`.
 
 ## Running it
 Accounts and orders need the small server in `server/`. It has no dependencies; it uses Node's built-in SQLite, so you need Node 22.13 or newer. From this folder:
@@ -30,14 +30,19 @@ Settings (environment variables): `PORT` (default 3000), `HOST` (default 127.0.0
 - `scripts/auth-pages.js`: the sign-in and sign-up forms.
 - `scripts/account.js`: the dashboard.
 - `server/server.js`: the HTTP server. It serves the storefront and the JSON API, and never serves `server/`, `tools/` or the database.
-- `server/db.js`: the SQLite schema. Products are re-seeded from `data/products.js` on every start.
+- `server/db.js`: the SQLite schema. On start, new products in `data/products.js` are added and titles, descriptions, categories and images are refreshed. Price and stock are owned by the database once a product exists, so admin edits survive restarts.
 - `server/auth.js`: password hashing, sessions and the login rate limit.
 - `server/orders.js`: order creation and the owner-only order queries.
 - `server/test/api.test.js`: API tests, including the isolation tests.
+- `admin.html`, `scripts/admin.js`: the admin dashboard.
+- `server/admin.js`: admin queries (summary, all orders, status changes, product edits) and the audit log.
+- `server/admin-cli.js`: makes and removes admins (`npm run admin`).
+- `server/test/admin.test.js`: admin access, inventory and order-status tests.
+- `scripts/products-live.js`: loads current prices and stock from the server and keeps open pages up to date.
 - `scripts/cart.js`: cart state saved in `localStorage`, the nav badge, the "Add to cart" buttons, and the bag drawer. It exposes `window.Cart`.
 - `scripts/checkout.js`: the checkout steps, form validation, shipping options and order placement.
 - `scripts/catalog.js`: renders product cards, builds the category filter pills from the data, filters without reloading, and opens the product details dialog.
-- `data/products.js`: the product table (12 mock products). This is the file to edit.
+- `data/products.js`: the product table (12 mock products) and the seed for the database. Edit copy here; edit price and stock in the admin dashboard.
 - `data/schema.sql`: the same table as SQL (`CREATE TABLE` plus `INSERT`s), for PostgreSQL, MySQL 8 or SQLite. It's generated, so don't edit it by hand.
 - `tools/build-sql.js`: regenerates `schema.sql`. Run `node tools/build-sql.js` from `store/` after changing products.
 - `images/products/`: placeholder product illustrations (SVG). Replace them with photography at a 4:5 ratio.
@@ -51,7 +56,7 @@ Settings (environment variables): `PORT` (default 3000), `HOST` (default 127.0.0
 | `price` | number (USD, 2 decimals) | |
 | `category` | string | filter pills are built from the distinct values |
 | `image` | string | path relative to `store/` |
-| `stock_count` | integer | 0 shows "Sold out"; 3 or fewer shows "Only N left" |
+| `stock_count` | integer | 0 shows "Out of stock"; 3 or fewer shows "Only N left" |
 
 ## Catalog behaviour
 - Filter pills show a count per category. A new category in the data gets a pill automatically.
@@ -70,11 +75,11 @@ Settings (environment variables): `PORT` (default 3000), `HOST` (default 127.0.0
 The "Spacing scale" section and the CSS vase in the hero are placeholders. Remove the section before launch and replace the vase with real photography.
 
 ## Cart and checkout
-- **Storage:** the cart lives in `localStorage` under `atelier.cart.v1`, so it survives refreshes and stays in sync across tabs. Only product IDs and quantities are stored. Prices, names and stock always come from `data/products.js`, so a saved cart can't show an old price.
+- **Storage:** the cart lives in `localStorage` under `atelier.cart.v1`, so it survives refreshes and stays in sync across tabs. Only product IDs and quantities are stored. Prices, names and stock always come from the current product data, so a saved cart can't show an old price. If a product sells out while it's in someone's bag, it's removed and the bag says why.
 - **Stock limits:** quantities can't go above `stock_count`. Sold-out products can't be added.
 - **Shipping:** Standard is $12, or free when the subtotal is $150 or more. Express is $28. Change these in `Cart.shippingOptions()` and `FREE_SHIPPING_THRESHOLD` in `scripts/cart.js`.
 - **Checkout steps:** each step is in the URL (`checkout.html#shipping`, `#review`, `#confirmed`), so the browser's Back button works. Shipping details are kept in `sessionStorage` for the current browser session only.
-- **Placing an order:** customers must be signed in. Guests who reach the review step are asked to sign in or create an account, and come straight back with their bag and details intact. The browser sends only product IDs, quantities, the address and the shipping method. The server prices the order from its own products table, checks stock, and saves it against the signed-in customer with a unique order number and tracking number. The bag is then emptied. Payment is simulated: the order is marked `confirmed` without calling any gateway. A real payment step would go in `createOrder` in `server/orders.js`, before the order is saved.
+- **Placing an order:** customers must be signed in. Guests who reach the review step are asked to sign in or create an account, and come straight back with their bag and details intact. The browser sends only product IDs, quantities, the address and the shipping method. The server prices the order from its own products table, checks stock, and saves it against the signed-in customer with a unique order number and tracking number. The bag is then emptied. Payment is simulated: the order is saved with status Processing without calling any gateway, and the products' stock is reduced in the same transaction. A real payment step would go in `createOrder` in `server/orders.js`, before the order is saved.
 - `index.html#bag` opens the page with the bag drawer already open; the checkout page's "Edit bag" links use this.
 
 ## Accounts and security
@@ -84,4 +89,21 @@ The "Spacing scale" section and the CSS vase in the hero are placeholders. Remov
 - **CSRF:** write requests must be JSON, and when the browser sends an `Origin` header it must be this site.
 - **Headers:** every response sends a strict Content-Security-Policy (scripts only from this site), plus `X-Frame-Options: DENY` and `nosniff`.
 - **Customer data isolation:** every order query in `server/orders.js` includes `WHERE user_id = ?`, using the signed-in session's user. Any `user_id` sent in a request is ignored, and no function looks up an order by its ID alone. Asking for someone else's order returns the same 404 as an order that doesn't exist. Order IDs are random UUIDs, not sequential numbers. `npm test` checks all of this with two customers. As a check, I broke the scoping on purpose and the isolation test failed.
-- **Not yet done:** email verification, password reset and account deletion. Stock is checked at checkout but not reduced, because the catalog's stock counts come from `data/products.js`.
+- **Not yet done:** email verification, password reset and account deletion.
+
+## Admin dashboard
+Open `admin.html` (there's also an **Admin** link in the nav for admins).
+
+- **Making an admin:** sign up normally, then from `store/` run:
+
+  ```bash
+  npm run admin -- promote you@example.com
+  ```
+
+  `npm run admin -- demote you@example.com` removes the role and signs that person out everywhere; `npm run admin -- list` shows admins. Use `DB_FILE=...` if the database isn't in the default place. There's no way to become an admin from the website: sign-up always creates a customer, and any `role` in the request is ignored.
+- **Access:** the role is read from the database on every request. Signed-out visitors to `admin.html` are sent to sign in; signed-in customers get a 404, so the page's existence isn't revealed. Every `/api/admin/*` call answers 401 to guests and 403 to customers.
+- **Metrics:** total sales revenue (including shipping, with the product-only figure underneath), order count by status, low stock alerts (stock of 3 or fewer, including out of stock), and units in stock. Low stock items are listed with a Restock button that jumps to that product's stock field.
+- **Orders:** every customer's orders, filterable by status. Change the status between Processing, Shipped and Delivered from the dropdown. Customers see the new status in their account.
+- **Inventory:** edit price and stock per product and press Save. The storefront updates straight away in every open tab, without a reload (the server pushes changes with Server-Sent Events). Stock 0 shows the product as "Out of stock", disables Add to cart, and removes it from bags. Price must be 0 to 100,000 with at most 2 decimals; stock must be a whole number from 0 to 100,000.
+- **Audit log:** every price, stock and status change is recorded in the `admin_audit` table with the admin, the old and new values, and the time.
+- **Limitations:** adding or deleting products is still done in `data/products.js` (a new product appears on open pages after a reload). There's one admin role, with no finer permissions.

@@ -5,7 +5,7 @@
   var dateFmt = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "long", day: "numeric" });
   var monthFmt = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "long" });
   var COUNTRIES = { US: "United States", CA: "Canada", GB: "United Kingdom", AU: "Australia", AE: "United Arab Emirates", PT: "Portugal", JP: "Japan" };
-  var STATUS = { confirmed: "Confirmed" };
+  var STATUS = { processing: "Processing", shipped: "Shipped", delivered: "Delivered" };
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);

@@ -58,6 +58,10 @@
       var label = a.querySelector("[data-account-label]");
       if (label) label.textContent = user ? Auth.firstName(user) : "Account";
     });
+    // Convenience link only: the server still checks the role on every admin request.
+    document.querySelectorAll("[data-admin-link]").forEach(function (a) {
+      a.hidden = !(user && user.role === "admin");
+    });
   }
   Auth.me().then(renderNav);
 })();

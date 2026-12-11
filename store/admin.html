@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f5f0">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin — Atelier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500&display=swap">
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/main.css">
+</head>
+<body class="admin-page">
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<!-- This page is only served to signed-in admins (see server/server.js). -->
+<header class="site-header checkout-header">
+  <div class="container">
+    <div class="nav">
+      <div class="nav__primary"><a class="link-back" href="index.html">← <span class="hide-mobile-inline">Storefront</span><span class="show-mobile-inline">Store</span></a></div>
+      <a class="wordmark" href="admin.html" aria-label="Atelier admin">Atelier</a>
+      <div class="nav__utility">
+        <span class="muted admin__who hide-mobile-inline" id="admin-who"></span>
+        <button class="link-button" type="button" id="sign-out">Sign out</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="container admin" aria-busy="true">
+  <header class="admin__head">
+    <div class="stack" style="--stack-space: var(--space-3)">
+      <p class="eyebrow">Admin</p>
+      <h1 class="admin__title">Dashboard</h1>
+    </div>
+    <div class="admin__refresh">
+      <p class="muted admin__updated" id="updated" aria-live="polite"></p>
+      <button class="btn btn--ghost" type="button" id="refresh">Refresh</button>
+    </div>
+  </header>
+
+  <p class="form__error-summary" id="admin-error" role="alert" hidden></p>
+
+  <!-- Summary metrics -->
+  <section class="metrics" aria-label="Summary">
+    <article class="metric">
+      <p class="eyebrow muted">Total sales revenue</p>
+      <p class="metric__value" id="m-revenue">—</p>
+      <p class="metric__sub muted" id="m-revenue-sub"></p>
+    </article>
+    <article class="metric">
+      <p class="eyebrow muted">Orders</p>
+      <p class="metric__value" id="m-orders">—</p>
+      <p class="metric__sub muted" id="m-orders-sub"></p>
+    </article>
+    <article class="metric">
+      <p class="eyebrow muted">Low stock alerts</p>
+      <p class="metric__value" id="m-low">—</p>
+      <p class="metric__sub muted" id="m-low-sub"></p>
+    </article>
+    <article class="metric">
+      <p class="eyebrow muted">Units in stock</p>
+      <p class="metric__value" id="m-units">—</p>
+      <p class="metric__sub muted" id="m-units-sub"></p>
+    </article>
+  </section>
+
+  <section class="alerts" id="alerts" aria-labelledby="alerts-title" hidden>
+    <h2 class="eyebrow" id="alerts-title">Needs restocking</h2>
+    <ul class="alerts__list" id="alerts-list" role="list"></ul>
+  </section>
+
+  <!-- Orders -->
+  <section class="admin__section" aria-labelledby="orders-title">
+    <header class="section-head">
+      <h2 id="orders-title">Orders</h2>
+      <div class="filters admin__filters" id="order-filters" role="group" aria-label="Filter orders by status"></div>
+    </header>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="orders-title">
+      <table class="table" id="orders-table">
+        <thead>
+          <tr>
+            <th scope="col">Order</th>
+            <th scope="col">Customer</th>
+            <th scope="col" class="num">Items</th>
+            <th scope="col" class="num">Total</th>
+            <th scope="col">Tracking</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody id="orders-body"></tbody>
+      </table>
+    </div>
+    <p class="muted table-empty" id="orders-empty" hidden>No orders yet.</p>
+  </section>
+
+  <!-- Inventory -->
+  <section class="admin__section" aria-labelledby="inventory-title">
+    <header class="section-head">
+      <h2 id="inventory-title">Inventory</h2>
+      <p class="muted admin__hint">Changes go live on the storefront as soon as you save. Stock 0 shows the product as out of stock.</p>
+    </header>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="inventory-title">
+      <table class="table" id="inventory-table">
+        <thead>
+          <tr>
+            <th scope="col">Product</th>
+            <th scope="col">Price (USD)</th>
+            <th scope="col">Stock</th>
+            <th scope="col">Storefront</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody id="inventory-body"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<p class="visually-hidden" id="admin-live" role="status" aria-live="polite"></p>
+
+<script src="scripts/auth.js" defer></script>
+<script src="scripts/admin.js" defer></script>
+</body>
+</html>

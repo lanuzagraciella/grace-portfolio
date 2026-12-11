@@ -47,7 +47,8 @@ function validateSignup({ name, email, password }) {
 }
 
 function createUser(db, { name, email, password }) {
-  const user = { id: crypto.randomUUID(), email, name, created_at: new Date().toISOString() };
+  // Every new account is a customer. The only way to become an admin is server/admin-cli.js.
+  const user = { id: crypto.randomUUID(), email, name, role: "customer", created_at: new Date().toISOString() };
   try {
     db.prepare("INSERT INTO users (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)")
       .run(user.id, email, name, hashPassword(password), user.created_at);
@@ -59,10 +60,10 @@ function createUser(db, { name, email, password }) {
 }
 
 function authenticate(db, email, password) {
-  const row = db.prepare("SELECT id, email, name, password_hash, created_at FROM users WHERE email = ?").get(normalizeEmail(email));
+  const row = db.prepare("SELECT id, email, name, role, password_hash, created_at FROM users WHERE email = ?").get(normalizeEmail(email));
   const ok = verifyPassword(String(password || ""), row ? row.password_hash : DUMMY_HASH);
   if (!row || !ok) return null;
-  return { id: row.id, email: row.email, name: row.name, created_at: row.created_at };
+  return { id: row.id, email: row.email, name: row.name, role: row.role, created_at: row.created_at };
 }
 
 function createSession(db, userId) {
@@ -77,7 +78,7 @@ function createSession(db, userId) {
 function userFromSession(db, token) {
   if (!token) return null;
   const row = db.prepare(`
-    SELECT u.id, u.email, u.name, u.created_at, s.expires_at
+    SELECT u.id, u.email, u.name, u.role, u.created_at, s.expires_at
     FROM sessions s JOIN users u ON u.id = s.user_id
     WHERE s.token_hash = ?`).get(sha256(token));
   if (!row) return null;
@@ -85,7 +86,8 @@ function userFromSession(db, token) {
     db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(sha256(token));
     return null;
   }
-  return { id: row.id, email: row.email, name: row.name, created_at: row.created_at };
+  // Role is read from the users table on every request, so promoting or demoting takes effect at once.
+  return { id: row.id, email: row.email, name: row.name, role: row.role, created_at: row.created_at };
 }
 
 function destroySession(db, token) {

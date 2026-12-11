@@ -8,7 +8,10 @@
   if (!grid || typeof PRODUCTS === "undefined") return;
 
   var LOW_STOCK = 3;
-  var currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  // Whole prices show as "$48"; anything with cents always shows both digits ("$34.50", never "$34.5").
+  var whole = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  var cents = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
+  var currency = { format: function (n) { return (Number.isInteger(n) ? whole : cents).format(n); } };
 
   function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
   function el(tag, cls, text) {
@@ -18,16 +21,18 @@
     return n;
   }
   function stockLabel(n) {
-    if (n === 0) return "Sold out";
+    if (n === 0) return "Out of stock";
     if (n <= LOW_STOCK) return "Only " + n + " left";
     return "In stock";
   }
 
   // ---- Cards -------------------------------------------------------------
+  // Each card is built once; paint() sets everything that depends on price and stock,
+  // so a live update from the admin dashboard only repaints the affected card.
+  var cardById = {};
   var cards = PRODUCTS.map(function (p) {
     var card = el("article", "card");
     card.dataset.category = slug(p.category);
-    if (p.stock_count === 0) card.classList.add("is-sold-out");
 
     var media = el("div", "card__media");
     var img = el("img");
@@ -35,24 +40,19 @@
     img.alt = p.title;
     img.width = 800; img.height = 1000;
     img.loading = "lazy"; img.decoding = "async";
-    media.appendChild(img);
-    if (p.stock_count <= LOW_STOCK) media.appendChild(el("span", "card__badge eyebrow", stockLabel(p.stock_count)));
+    var badge = el("span", "card__badge eyebrow");
+    media.append(img, badge);
 
     var body = el("div", "card__body");
     body.appendChild(el("p", "eyebrow muted", p.category));
     var row = el("div", "card__row");
     row.appendChild(el("h3", "card__title", p.title));
-    row.appendChild(el("p", "card__price", currency.format(p.price)));
+    row.appendChild(el("p", "card__price"));
     body.appendChild(row);
 
     var actions = el("div", "card__actions");
-    var add = el("button", "btn card__add", p.stock_count === 0 ? "Sold out" : "Add to cart");
+    var add = el("button", "btn card__add");
     add.type = "button";
-    if (p.stock_count === 0) add.disabled = true;
-    else {
-      add.setAttribute("data-add-to-cart", p.product_id);
-      add.setAttribute("aria-label", "Add to cart: " + p.title);
-    }
     var btn = el("button", "btn btn--ghost card__cta", "View details");
     btn.type = "button";
     btn.setAttribute("aria-label", "View details: " + p.title);
@@ -61,9 +61,26 @@
     body.appendChild(actions);
 
     card.append(media, body);
+    cardById[p.product_id] = card;
+    paint(card, p);
     return card;
   });
   grid.replaceChildren.apply(grid, cards);
+
+  function paint(card, p) {
+    var out = p.stock_count === 0;
+    card.classList.toggle("is-sold-out", out);
+    card.querySelector(".card__price").textContent = currency.format(p.price);
+    var badge = card.querySelector(".card__badge");
+    badge.hidden = p.stock_count > LOW_STOCK;
+    badge.textContent = stockLabel(p.stock_count);
+    var add = card.querySelector(".card__add");
+    clearTimeout(add._t); add.classList.remove("is-confirmed"); delete add.dataset.label;
+    add.disabled = out;
+    add.textContent = out ? "Out of stock" : "Add to cart";
+    if (out) { add.removeAttribute("data-add-to-cart"); add.removeAttribute("aria-label"); }
+    else { add.setAttribute("data-add-to-cart", p.product_id); add.setAttribute("aria-label", "Add to cart: " + p.title); }
+  }
 
   // ---- Filter pills (built from the data) --------------------------------
   var categories = [];
@@ -125,8 +142,14 @@
 
   // ---- Details dialog ----------------------------------------------------
   var lastTrigger = null;
+  var shownProduct = null;
   function openDetails(p, trigger) {
     lastTrigger = trigger;
+    shownProduct = p;
+    paintDetails(p);
+    dialog.showModal();
+  }
+  function paintDetails(p) {
     var img = dialog.querySelector(".detail__media img");
     img.src = p.image;
     img.alt = p.title;
@@ -142,13 +165,23 @@
     var add = dialog.querySelector(".detail__add");
     clearTimeout(add._t); add.classList.remove("is-confirmed"); delete add.dataset.label;
     add.disabled = p.stock_count === 0;
-    add.textContent = p.stock_count === 0 ? "Sold out" : "Add to cart";
+    add.textContent = p.stock_count === 0 ? "Out of stock" : "Add to cart";
     if (p.stock_count === 0) add.removeAttribute("data-add-to-cart");
     else add.setAttribute("data-add-to-cart", p.product_id);
-    dialog.showModal();
   }
   function closeDetails() { dialog.close(); }
   dialog.querySelector(".detail__close").addEventListener("click", closeDetails);
   dialog.addEventListener("click", function (e) { if (e.target === dialog) closeDetails(); }); // backdrop
-  dialog.addEventListener("close", function () { if (lastTrigger) lastTrigger.focus(); });
+  dialog.addEventListener("close", function () { shownProduct = null; if (lastTrigger) lastTrigger.focus(); });
+
+  // ---- Live updates (price and stock edited in the admin dashboard) ---------
+  if (window.Products) {
+    Products.subscribe(function (changed) {
+      changed.forEach(function (c) {
+        var p = Products.get(c.id);
+        if (cardById[c.id]) paint(cardById[c.id], p);
+        if (shownProduct && shownProduct.product_id === c.id && dialog.open) paintDetails(p);
+      });
+    });
+  }
 })();

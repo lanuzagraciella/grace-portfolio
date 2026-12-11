@@ -371,7 +371,16 @@
   }
 
   window.addEventListener("hashchange", route);
-  Cart.subscribe(function () { if (placing || !steps.confirmed.hidden) return; route(); });
+  // Bag changed (another tab, or a live price/stock update): refresh the numbers in place.
+  // Only re-route when the bag became empty, so nobody loses their place in the form.
+  Cart.subscribe(function () {
+    if (placing || !steps.confirmed.hidden) return;
+    if (!Cart.count()) return route();
+    if (!steps.empty.hidden) return route();
+    renderShippingOptions();
+    renderSummary();
+    if (!steps.review.hidden) renderReview();
+  });
 
   // Summary: open on desktop, collapsible on small screens
   var mq = window.matchMedia("(min-width: 64rem)");

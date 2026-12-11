@@ -1,5 +1,7 @@
 // SQLite database (Node's built-in node:sqlite, so there is nothing to install).
-// Tables: products (seeded from data/products.js), users, sessions, orders, order_items.
+// Tables: products, users, sessions, orders, order_items, admin_audit.
+// The database owns product price and stock. data/products.js only seeds products that
+// don't exist yet, so changes made in the admin dashboard survive restarts.
 const fs = require("fs");
 const path = require("path");
 const { DatabaseSync } = require("node:sqlite");
@@ -65,6 +67,15 @@ function migrate(db) {
     );
     CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id, created_at DESC);
 
+    CREATE TABLE IF NOT EXISTS admin_audit (
+      id        INTEGER PRIMARY KEY AUTOINCREMENT,
+      admin_id  TEXT NOT NULL REFERENCES users(id),
+      action    TEXT NOT NULL,                       -- e.g. product.update, order.status
+      target    TEXT NOT NULL,
+      detail    TEXT NOT NULL,                       -- JSON: before and after values
+      at        TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS order_items (
       order_id         TEXT    NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
       product_id       TEXT    NOT NULL REFERENCES products(product_id),
@@ -76,10 +87,23 @@ function migrate(db) {
       PRIMARY KEY (order_id, product_id)
     );
   `);
+
+  // Columns added after the first release. SQLite has no ADD COLUMN IF NOT EXISTS.
+  addColumn(db, "users", "role", "TEXT NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin'))");
+  addColumn(db, "orders", "status_updated_at", "TEXT");
+  addColumn(db, "products", "updated_at", "TEXT");
+  // Orders placed before status management existed start as Processing.
+  db.exec("UPDATE orders SET status = 'processing' WHERE status = 'confirmed'");
 }
 
-// Products come from the same file the catalog page uses, so prices on the page and
-// prices charged at checkout can't disagree. Re-run on every start to pick up edits.
+function addColumn(db, table, column, definition) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+  if (!cols.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+
+// Seeds products from data/products.js. New products are inserted with their price and stock.
+// Existing products only take copy changes (title, description, category, image) from the file:
+// price and stock belong to the database, where the admin dashboard edits them.
 function seedProducts(db) {
   delete require.cache[require.resolve("../data/products.js")];
   const products = require("../data/products.js");
@@ -87,8 +111,8 @@ function seedProducts(db) {
     INSERT INTO products (product_id, title, description, price_cents, category, image, stock_count)
     VALUES (?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(product_id) DO UPDATE SET
-      title = excluded.title, description = excluded.description, price_cents = excluded.price_cents,
-      category = excluded.category, image = excluded.image, stock_count = excluded.stock_count`);
+      title = excluded.title, description = excluded.description,
+      category = excluded.category, image = excluded.image`);
   transaction(db, () => {
     for (const p of products) {
       upsert.run(p.product_id, p.title, p.description, Math.round(p.price * 100), p.category, p.image, p.stock_count);

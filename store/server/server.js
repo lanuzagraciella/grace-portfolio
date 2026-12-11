@@ -11,6 +11,7 @@ const path = require("path");
 const db_ = require("./db");
 const auth = require("./auth");
 const orders = require("./orders");
+const admin = require("./admin");
 
 const ROOT = path.resolve(__dirname, "..");
 const MAX_BODY = 32 * 1024;
@@ -44,11 +45,31 @@ const SECURITY_HEADERS = {
 function createServer({ dbFile = process.env.DB_FILE || path.join(__dirname, "var", "atelier.db"), secureCookies = process.env.SECURE_COOKIES === "1" } = {}) {
   const db = db_.open(dbFile);
 
+  // ---- Live product updates (Server-Sent Events) ---------------------------------
+  // Storefront pages keep one connection open; whenever price or stock changes, every open
+  // page gets the new values at once.
+  const streams = new Set();
+  function broadcastProducts(ids) {
+    const list = [...new Set(ids)].map((id) => admin.getProduct(db, id)).filter(Boolean).map(publicProduct);
+    if (!list.length) return;
+    const msg = `event: products\ndata: ${JSON.stringify(list)}\n\n`;
+    for (const r of streams) r.write(msg);
+  }
+  const heartbeat = setInterval(() => { for (const r of streams) r.write(": keep-alive\n\n"); }, 25000);
+  heartbeat.unref();
+
   const server = http.createServer(async (req, res) => {
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
     try {
       const url = new URL(req.url, "http://localhost");
       if (url.pathname.startsWith("/api/")) return await api(req, res, url);
+      // The admin page itself is only served to admins (its data needs the admin API as well).
+      if (url.pathname === "/admin.html") {
+        const user = auth.userFromSession(db, readCookie(req, auth.SESSION_COOKIE));
+        if (!user) { res.writeHead(302, { Location: "/login.html?next=admin.html", "Cache-Control": "no-store" }).end(); return; }
+        if (user.role !== "admin") return notFound(res);
+        res.setHeader("Cache-Control", "no-store");
+      }
       return serveStatic(req, res, url);
     } catch (err) {
       if (err.status === 413) { if (!res.headersSent) json(res, 413, { error: "Request too large." }); return; }
@@ -80,6 +101,28 @@ function createServer({ dbFile = process.env.DB_FILE || path.join(__dirname, "va
     const ip = req.socket.remoteAddress || "";
 
     if (route === "GET /api/auth/me") return json(res, 200, { user: publicUser(user) });
+
+    // ---- Public product data: the storefront reads live price and stock from here ----
+    if (route === "GET /api/products") return json(res, 200, { products: admin.listProducts(db).map(publicProduct) });
+    if (route === "GET /api/products/events") {
+      res.writeHead(200, { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store", Connection: "keep-alive", "X-Accel-Buffering": "no" });
+      res.write("retry: 5000\n\n");
+      streams.add(res);
+      req.on("close", () => streams.delete(res));
+      return;
+    }
+
+    // ---- Admin API: signed-in AND role = admin, checked on every request ---------------
+    if (url.pathname.startsWith("/api/admin/")) {
+      if (!user) return json(res, 401, { error: "Sign in to continue." });
+      if (user.role !== "admin") return json(res, 403, { error: "You don't have access to the admin dashboard." });
+      try {
+        return await adminApi(req, res, url, user);
+      } catch (err) {
+        if (err instanceof admin.AdminError) return json(res, err.status, { error: err.message, fields: err.fields });
+        throw err;
+      }
+    }
 
     if (route === "POST /api/auth/signup") {
       const body = await readJson(req);
@@ -118,7 +161,9 @@ function createServer({ dbFile = process.env.DB_FILE || path.join(__dirname, "va
       if (route === "POST /api/orders") {
         const body = await readJson(req);
         try {
-          return json(res, 201, { order: orders.createOrder(db, user, body) });
+          const order = orders.createOrder(db, user, body);
+          broadcastProducts(order.items.map((i) => i.product_id)); // stock went down
+          return json(res, 201, { order });
         } catch (err) {
           if (err instanceof orders.OrderError) return json(res, err.status, { error: err.message, fields: err.details });
           throw err;
@@ -142,11 +187,39 @@ function createServer({ dbFile = process.env.DB_FILE || path.join(__dirname, "va
     return json(res, status, { user: publicUser(user) });
   }
 
-  server.on("close", () => db.close());
+  async function adminApi(req, res, url, user) {
+    const route = req.method + " " + url.pathname;
+    if (route === "GET /api/admin/summary") return json(res, 200, admin.summary(db));
+    if (route === "GET /api/admin/orders") return json(res, 200, { orders: admin.listOrders(db, { status: url.searchParams.get("status") }), statuses: orders.STATUSES });
+    if (route === "GET /api/admin/products") return json(res, 200, { products: admin.listProducts(db), low_stock_threshold: admin.LOW_STOCK });
+
+    let m = url.pathname.match(/^\/api\/admin\/orders\/([0-9a-f-]{36})$/i);
+    if (req.method === "PATCH" && m) {
+      const body = (await readJson(req)) || {};
+      return json(res, 200, { order: admin.setOrderStatus(db, user, m[1], body.status) });
+    }
+    m = url.pathname.match(/^\/api\/admin\/products\/([A-Za-z0-9-]{1,32})$/);
+    if (req.method === "PATCH" && m) {
+      const product = admin.updateProduct(db, user, m[1], await readJson(req));
+      broadcastProducts([product.product_id]);
+      return json(res, 200, { product });
+    }
+    return json(res, 404, { error: "Not found." });
+  }
+
+  server.locals = { db }; // for tests and tooling
+  server.on("close", () => {
+    clearInterval(heartbeat);
+    for (const r of streams) r.end();
+    db.close();
+  });
   return server;
 }
 
-function publicUser(u) { return u ? { id: u.id, name: u.name, email: u.email, created_at: u.created_at } : null; }
+function publicUser(u) { return u ? { id: u.id, name: u.name, email: u.email, role: u.role, created_at: u.created_at } : null; }
+function publicProduct(p) {
+  return { product_id: p.product_id, title: p.title, description: p.description, price: p.price, category: p.category, image: p.image, stock_count: p.stock_count };
+}
 
 // ---- Static files ------------------------------------------------------------------
 function serveStatic(req, res, url) {

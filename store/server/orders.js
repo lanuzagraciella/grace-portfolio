@@ -15,6 +15,7 @@ const SHIPPING = {
 const COUNTRIES = ["US", "CA", "GB", "AU", "AE", "PT", "JP"];
 const NO_POSTAL_CODES = ["AE"];
 const MAX_LINES = 50;
+const STATUSES = ["processing", "shipped", "delivered"];
 
 // Crockford base32: no I, L, O or U, so numbers are easy to read out over the phone.
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -97,7 +98,7 @@ function createOrder(db, user, body) {
     const order = {
       id: crypto.randomUUID(),
       user_id: user.id,
-      status: "confirmed", // payment is simulated: no gateway is called
+      status: "processing", // payment is simulated: no gateway is called
       created_at: new Date().toISOString()
     };
 
@@ -124,6 +125,15 @@ function createOrder(db, user, body) {
       VALUES (?, ?, ?, ?, ?, ?, ?)`);
     for (const l of lines) insertItem.run(order.id, l.product_id, l.title, l.image, l.unit_price_cents, l.qty, l.line_total_cents);
 
+    // Take the items out of stock. The WHERE clause re-checks stock inside the transaction,
+    // so two customers can't both buy the last one.
+    const take = db.prepare("UPDATE products SET stock_count = stock_count - ?, updated_at = ? WHERE product_id = ? AND stock_count >= ?");
+    for (const l of lines) {
+      if (take.run(l.qty, order.created_at, l.product_id, l.qty).changes !== 1) {
+        throw new OrderError(409, `${l.title} just sold out.`);
+      }
+    }
+
     return getOrder(db, user.id, order.id);
   });
 }
@@ -134,6 +144,7 @@ function shape(row, items) {
     order_number: row.order_number,
     tracking_number: row.tracking_number,
     status: row.status,
+    status_updated_at: row.status_updated_at || null,
     created_at: row.created_at,
     email: row.email,
     phone: row.phone,
@@ -172,4 +183,4 @@ function listOrders(db, userId) {
   return rows.map((r) => shape(r, byOrder.get(r.id)));
 }
 
-module.exports = { createOrder, getOrder, listOrders, OrderError };
+module.exports = { createOrder, getOrder, listOrders, shape, OrderError, STATUSES };
