@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f5f0">
+<meta name="robots" content="noindex">
+<title>Checkout — Atelier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500&display=swap">
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/main.css">
+</head>
+<body class="checkout-page">
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<!-- Checkout keeps the header quiet: no shop navigation to pull people away mid-order. -->
+<header class="site-header checkout-header">
+  <div class="container">
+    <div class="nav">
+      <div class="nav__primary">
+        <a class="link-back" href="index.html#shop">← <span class="hide-mobile-inline">Continue shopping</span><span class="show-mobile-inline">Shop</span></a>
+      </div>
+      <a class="wordmark" href="index.html" aria-label="Atelier, home">Atelier</a>
+      <div class="nav__utility">
+        <span class="eyebrow muted">Checkout</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="container checkout">
+
+  <!-- Step indicator -->
+  <ol class="steps" role="list" aria-label="Checkout progress" id="steps">
+    <li class="steps__item" data-step="shipping"><span class="steps__num">1</span> Shipping</li>
+    <li class="steps__item" data-step="review"><span class="steps__num">2</span> Review</li>
+  </ol>
+
+  <div class="checkout__layout">
+
+    <div class="checkout__main">
+
+      <!-- Step 1: shipping details -->
+      <section class="checkout__step" id="step-shipping" aria-labelledby="shipping-title" hidden>
+        <h1 class="checkout__title" id="shipping-title" tabindex="-1">Shipping details</h1>
+
+        <form id="shipping-form" class="form" novalidate>
+          <p class="form__error-summary" id="error-summary" role="alert" hidden></p>
+
+          <fieldset class="form__group">
+            <legend class="eyebrow">Contact</legend>
+            <div class="field field--full">
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" autocomplete="email" required>
+              <p class="field__hint">For your order confirmation and shipping updates.</p>
+            </div>
+            <div class="field field--full">
+              <label for="phone">Phone <span class="muted">(optional)</span></label>
+              <input id="phone" name="phone" type="tel" autocomplete="tel">
+              <p class="field__hint">Only used by the courier if there's a problem with delivery.</p>
+            </div>
+          </fieldset>
+
+          <fieldset class="form__group">
+            <legend class="eyebrow">Delivery address</legend>
+            <div class="field">
+              <label for="firstName">First name</label>
+              <input id="firstName" name="firstName" autocomplete="given-name" required>
+            </div>
+            <div class="field">
+              <label for="lastName">Last name</label>
+              <input id="lastName" name="lastName" autocomplete="family-name" required>
+            </div>
+            <div class="field field--full">
+              <label for="country">Country</label>
+              <select id="country" name="country" autocomplete="country" required>
+                <option value="US">United States</option>
+                <option value="CA">Canada</option>
+                <option value="GB">United Kingdom</option>
+                <option value="AU">Australia</option>
+                <option value="AE">United Arab Emirates</option>
+                <option value="PT">Portugal</option>
+                <option value="JP">Japan</option>
+              </select>
+            </div>
+            <div class="field field--full">
+              <label for="address1">Address</label>
+              <input id="address1" name="address1" autocomplete="address-line1" required>
+            </div>
+            <div class="field field--full">
+              <label for="address2">Apartment, suite, etc. <span class="muted">(optional)</span></label>
+              <input id="address2" name="address2" autocomplete="address-line2">
+            </div>
+            <div class="field">
+              <label for="city">City</label>
+              <input id="city" name="city" autocomplete="address-level2" required>
+            </div>
+            <div class="field">
+              <label for="region">State / region <span class="muted">(optional)</span></label>
+              <input id="region" name="region" autocomplete="address-level1">
+            </div>
+            <div class="field">
+              <label for="postalCode">Postal code <span class="muted" data-postal-optional hidden>(optional)</span></label>
+              <input id="postalCode" name="postalCode" autocomplete="postal-code" required>
+            </div>
+          </fieldset>
+
+          <fieldset class="form__group">
+            <legend class="eyebrow">Shipping method</legend>
+            <div class="options field--full" id="shipping-options"></div>
+          </fieldset>
+
+          <div class="form__actions">
+            <a class="link eyebrow" href="index.html#bag">Edit bag</a>
+            <button class="btn" type="submit">Continue to review</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Step 2: order summary review -->
+      <section class="checkout__step" id="step-review" aria-labelledby="review-title" hidden>
+        <h1 class="checkout__title" id="review-title" tabindex="-1">Review your order</h1>
+
+        <dl class="review">
+          <div class="review__row">
+            <dt class="eyebrow">Contact</dt>
+            <dd id="review-contact"></dd>
+            <dd><button class="link-button" type="button" data-edit="email">Edit</button></dd>
+          </div>
+          <div class="review__row">
+            <dt class="eyebrow">Ship to</dt>
+            <dd id="review-address"></dd>
+            <dd><button class="link-button" type="button" data-edit="address1">Edit</button></dd>
+          </div>
+          <div class="review__row">
+            <dt class="eyebrow">Method</dt>
+            <dd id="review-method"></dd>
+            <dd><button class="link-button" type="button" data-edit="shipping">Edit</button></dd>
+          </div>
+        </dl>
+
+        <div class="notice">
+          <p class="eyebrow">Payment</p>
+          <p class="muted">Payment isn't connected yet. Placing this order records it but won't charge you.</p>
+        </div>
+
+        <div class="form__actions">
+          <button class="link-button eyebrow" type="button" data-goto="shipping">← Back to shipping</button>
+          <button class="btn" type="button" id="place-order">Place order</button>
+        </div>
+      </section>
+
+      <!-- Confirmation -->
+      <section class="checkout__step" id="step-confirmed" aria-labelledby="confirmed-title" hidden>
+        <p class="eyebrow" id="confirmed-number"></p>
+        <h1 class="checkout__title" id="confirmed-title" tabindex="-1"></h1>
+        <p class="lead" id="confirmed-text"></p>
+        <div class="notice">
+          <p class="muted">This is a demo order. No payment was taken, and nothing will ship.</p>
+        </div>
+        <div class="form__actions form__actions--start">
+          <a class="btn" href="index.html#shop">Continue shopping</a>
+        </div>
+      </section>
+
+      <!-- Empty bag -->
+      <section class="checkout__step" id="step-empty" aria-labelledby="empty-title" hidden>
+        <h1 class="checkout__title" id="empty-title" tabindex="-1">Your bag is empty</h1>
+        <p class="lead">Add a piece or two from the collection, then come back to check out.</p>
+        <div class="form__actions form__actions--start">
+          <a class="btn" href="index.html#shop">Browse the collection</a>
+        </div>
+      </section>
+    </div>
+
+    <!-- Order summary (always visible on desktop, collapsible on mobile) -->
+    <aside class="checkout__summary" id="summary" aria-labelledby="summary-title">
+      <details class="summary" id="summary-details">
+        <summary class="summary__toggle">
+          <span id="summary-title">Order summary</span>
+          <span class="summary__toggle-total" id="summary-toggle-total"></span>
+        </summary>
+        <div class="summary__body">
+          <ul class="summary__list" id="summary-list" role="list"></ul>
+          <dl class="summary__totals">
+            <div><dt>Subtotal</dt><dd id="sum-subtotal"></dd></div>
+            <div><dt>Shipping</dt><dd id="sum-shipping"></dd></div>
+            <div class="summary__grand"><dt>Total</dt><dd id="sum-total"></dd></div>
+          </dl>
+          <a class="link eyebrow summary__edit" href="index.html#bag">Edit bag</a>
+        </div>
+      </details>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer site-footer--slim">
+  <div class="container footer__base">
+    <span>&copy; <span id="year">2026</span> Atelier</span>
+    <span>Shipping &amp; returns · Privacy · Terms</span>
+  </div>
+</footer>
+
+<script src="data/products.js" defer></script>
+<script src="scripts/cart.js" defer></script>
+<script src="scripts/checkout.js" defer></script>
+</body>
+</html>

@@ -45,11 +45,20 @@
     row.appendChild(el("p", "card__price", currency.format(p.price)));
     body.appendChild(row);
 
+    var actions = el("div", "card__actions");
+    var add = el("button", "btn card__add", p.stock_count === 0 ? "Sold out" : "Add to cart");
+    add.type = "button";
+    if (p.stock_count === 0) add.disabled = true;
+    else {
+      add.setAttribute("data-add-to-cart", p.product_id);
+      add.setAttribute("aria-label", "Add to cart: " + p.title);
+    }
     var btn = el("button", "btn btn--ghost card__cta", "View details");
     btn.type = "button";
     btn.setAttribute("aria-label", "View details: " + p.title);
     btn.addEventListener("click", function () { openDetails(p, btn); });
-    body.appendChild(btn);
+    actions.append(add, btn);
+    body.appendChild(actions);
 
     card.append(media, body);
     return card;
@@ -130,6 +139,12 @@
     stock.classList.toggle("is-low", p.stock_count > 0 && p.stock_count <= LOW_STOCK);
     stock.classList.toggle("is-out", p.stock_count === 0);
     dialog.querySelector(".detail__ref").textContent = "Ref. " + p.product_id;
+    var add = dialog.querySelector(".detail__add");
+    clearTimeout(add._t); add.classList.remove("is-confirmed"); delete add.dataset.label;
+    add.disabled = p.stock_count === 0;
+    add.textContent = p.stock_count === 0 ? "Sold out" : "Add to cart";
+    if (p.stock_count === 0) add.removeAttribute("data-add-to-cart");
+    else add.setAttribute("data-add-to-cart", p.product_id);
     dialog.showModal();
   }
   function closeDetails() { dialog.close(); }

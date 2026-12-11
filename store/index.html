@@ -37,7 +37,7 @@
       <div class="nav__utility">
         <a class="hide-mobile" href="#">Search</a>
         <a class="hide-mobile" href="#">Account</a>
-        <a href="#" aria-label="Bag, 0 items">Bag<span class="bag-count" aria-hidden="true">0</span></a>
+        <button class="nav__bag" type="button" data-open-bag aria-haspopup="dialog">Bag<span class="bag-count" data-bag-count aria-hidden="true">0</span><span class="visually-hidden" data-bag-label>, 0 items</span></button>
       </div>
     </nav>
   </div>
@@ -213,6 +213,7 @@
       <p class="detail__price"></p>
       <hr>
       <p class="detail__description muted"></p>
+      <button class="btn detail__add" type="button">Add to cart</button>
       <dl class="detail__meta">
         <div><dt class="eyebrow muted">Availability</dt><dd class="detail__stock"></dd></div>
         <div><dt class="eyebrow muted">Reference</dt><dd class="detail__ref"></dd></div>
@@ -222,6 +223,7 @@
 </dialog>
 
 <script src="data/products.js" defer></script>
+<script src="scripts/cart.js" defer></script>
 <script src="scripts/catalog.js" defer></script>
 <script src="scripts/nav.js" defer></script>
 </body>
