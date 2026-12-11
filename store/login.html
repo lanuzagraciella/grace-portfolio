@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f5f0">
+<meta name="robots" content="noindex">
+<title>Sign in — Atelier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500&display=swap">
+<link rel="stylesheet" href="styles/tokens.css">
+<link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header checkout-header">
+  <div class="container">
+    <div class="nav">
+      <div class="nav__primary"><a class="link-back" href="index.html#shop">← <span class="hide-mobile-inline">Continue shopping</span><span class="show-mobile-inline">Shop</span></a></div>
+      <a class="wordmark" href="index.html" aria-label="Atelier, home">Atelier</a>
+      <div class="nav__utility"></div>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="container auth">
+  <div class="auth__panel">
+    <p class="eyebrow">Your account</p>
+    <h1 class="auth__title">Welcome back</h1>
+    <p class="muted auth__intro" data-next-message hidden>Sign in to place your order. Your bag and shipping details are saved.</p>
+
+    <form class="form auth__form" data-auth-form="login" novalidate>
+      <p class="form__error-summary" role="alert" data-form-error hidden></p>
+      <div class="field field--full">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required>
+      </div>
+      <div class="field field--full">
+        <label for="password">Password</label>
+        <div class="password">
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <button class="link-button password__toggle" type="button" aria-controls="password" aria-pressed="false">Show</button>
+        </div>
+      </div>
+      <button class="btn auth__submit" type="submit">Sign in</button>
+    </form>
+
+    <p class="auth__switch">New to Atelier? <a class="link" href="signup.html" data-keep-next>Create an account</a></p>
+  </div>
+</main>
+
+<script src="scripts/auth.js" defer></script>
+<script src="scripts/auth-pages.js" defer></script>
+</body>
+</html>

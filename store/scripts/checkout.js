@@ -1,10 +1,12 @@
 // Two-step checkout: 1) shipping details form, 2) order review, then a confirmation.
-// No payment gateway: "Place order" records the order locally and clears the bag.
+// "Place order" needs a signed-in customer. It sends product ids, quantities and the address to
+// the server, which prices the order, saves it to that customer with a tracking number, and
+// returns it. Payment is simulated: no gateway is called.
 // Steps live in the URL hash (#shipping, #review, #confirmed) so Back/Forward work.
 (function () {
   var Cart = window.Cart;
   var FORM_KEY = "atelier.checkout.v1";   // sessionStorage: personal details last only for this browser session
-  var ORDER_KEY = "atelier.lastOrder.v1";
+  var ORDER_KEY = "atelier.lastOrderId.v1"; // only the id; the order itself is fetched from the server
 
   var $ = function (id) { return document.getElementById(id); };
   var form = $("shipping-form");
@@ -35,6 +37,17 @@
   var NO_POSTAL_CODES = ["AE"];
 
   var state = load(FORM_KEY) || { shipping: {}, method: "standard" };
+
+  // Signed-in customers get their name and email filled in (only into empty fields).
+  Auth.me().then(function (user) {
+    if (!user) return;
+    var parts = String(user.name).trim().split(/\s+/);
+    var fill = { email: user.email, firstName: parts[0], lastName: parts.slice(1).join(" ") };
+    Object.keys(fill).forEach(function (k) {
+      if (fill[k] && !form.elements[k].value && !state.shipping[k]) form.elements[k].value = fill[k];
+    });
+    readForm();
+  });
 
   function restoreForm() {
     FIELDS.forEach(function (name) {
@@ -206,6 +219,22 @@
 
     var m = selectedMethod();
     $("review-method").textContent = m.label + " · " + m.detail + " · " + (m.price === 0 ? "Complimentary" : Cart.formatExact(m.price));
+
+    $("order-error").hidden = true;
+    Auth.me().then(renderAccountGate);
+  }
+
+  function renderAccountGate(user) {
+    var place = $("place-order");
+    $("auth-gate").hidden = !!user;
+    place.hidden = !user;
+    var as = $("signed-in-as");
+    as.hidden = !user;
+    if (user) as.textContent = "Signed in as " + user.email;
+    if (!user && Auth.offline) {
+      $("order-error").textContent = "Can't reach the store server. Start it with npm start, then reload this page.";
+      $("order-error").hidden = false;
+    }
   }
 
   document.querySelectorAll("[data-edit]").forEach(function (b) {
@@ -221,32 +250,59 @@
     b.addEventListener("click", function () { go(b.getAttribute("data-goto")); });
   });
 
-  // ---- Place order (no payment) ------------------------------------------------
+  // ---- Place order (simulated payment) -------------------------------------------
   $("place-order").addEventListener("click", function () {
     var lines = Cart.lines();
     if (!lines.length) return route();
-    var ship = selectedMethod();
-    var subtotal = Cart.subtotal();
-    var order = {
-      number: "ATL-" + Date.now().toString(36).toUpperCase().slice(-6),
-      placedAt: new Date().toISOString(),
-      email: state.shipping.email,
-      firstName: state.shipping.firstName,
-      lines: lines.map(function (l) {
-        return { product_id: l.id, title: l.product.title, image: l.product.image, qty: l.qty, price: l.product.price, lineTotal: l.lineTotal };
-      }),
-      subtotal: subtotal,
-      shipping: { id: ship.id, label: ship.label, detail: ship.detail, price: ship.price },
-      total: Math.round((subtotal + ship.price) * 100) / 100,
-      shipTo: state.shipping
-    };
-    save(ORDER_KEY, order);
-    drop(FORM_KEY);
-    placing = true;   // don't let the cart-cleared event route to the empty state
-    Cart.clear();
-    placing = false;
-    go("confirmed");
+    var btn = this;
+    var err = $("order-error");
+    err.hidden = true;
+    btn.disabled = true;
+    btn.textContent = "Placing order…";
+
+    Auth.api("POST", "/api/orders", {
+      items: lines.map(function (l) { return { product_id: l.id, qty: l.qty }; }),
+      shipTo: state.shipping,
+      shippingMethod: selectedMethod().id
+    }).then(function (r) {
+      btn.disabled = false;
+      btn.textContent = "Place order";
+      if (r.ok) {
+        save(ORDER_KEY, r.data.order.id);
+        confirmedOrder = r.data.order;
+        drop(FORM_KEY);
+        placing = true;   // don't let the cart-cleared event route to the empty state
+        Cart.clear();
+        placing = false;
+        go("confirmed");
+        return;
+      }
+      if (r.status === 401) { Auth.me(true).then(renderAccountGate); return; }
+      err.textContent = r.data.error || "We couldn't place your order. Please try again.";
+      if (r.data.fields) err.textContent += " (" + Object.keys(r.data.fields).join(", ") + ")";
+      err.hidden = false;
+      err.scrollIntoView({ block: "center" });
+    });
   });
+  var confirmedOrder = null;
+
+  // Server orders use items/line_total; the summary sidebar uses lines/lineTotal.
+  function summaryFromOrder(o) {
+    return {
+      lines: o.items.map(function (i) { return { title: i.title, image: i.image, qty: i.qty, lineTotal: i.line_total }; }),
+      subtotal: o.subtotal,
+      shipping: o.shipping
+    };
+  }
+  function renderConfirmed(o) {
+    $("confirmed-number").textContent = "Order " + o.order_number;
+    $("confirmed-title").textContent = "Thank you, " + o.ship_to.firstName + ".";
+    $("confirmed-text").textContent = "Your order is confirmed and saved to your account. A confirmation would go to " + o.email + " once email is connected.";
+    $("confirmed-tracking").textContent = o.tracking_number;
+    $("confirmed-tracking-block").hidden = false;
+    $("confirmed-history").href = "account.html#order-" + o.order_number;
+    renderSummary(summaryFromOrder(o));
+  }
 
   // ---- Routing ----------------------------------------------------------------
   var afterRender = null;
@@ -274,15 +330,20 @@
   var firstRoute = true;
   function route() {
     var step = (location.hash || "#shipping").slice(1);
-    var lastOrder = load(ORDER_KEY);
+    var lastOrderId = load(ORDER_KEY);
 
-    if (step === "confirmed" && lastOrder) {
+    if (step === "confirmed" && lastOrderId) {
       show("confirmed");
-      $("confirmed-number").textContent = "Order " + lastOrder.number;
-      $("confirmed-title").textContent = "Thank you, " + lastOrder.firstName + ".";
-      $("confirmed-text").textContent = "We've received your order. A confirmation would go to " + lastOrder.email + " once email is connected.";
-      renderSummary(lastOrder);
-      return focusStep("confirmed");
+      if (confirmedOrder && confirmedOrder.id === lastOrderId) {
+        renderConfirmed(confirmedOrder);
+        return focusStep("confirmed");
+      }
+      // After a refresh: fetch it again. The server only returns it to the customer who placed it.
+      Auth.api("GET", "/api/orders/" + encodeURIComponent(lastOrderId)).then(function (r) {
+        if (r.ok) { confirmedOrder = r.data.order; renderConfirmed(confirmedOrder); focusStep("confirmed"); }
+        else { drop(ORDER_KEY); history.replaceState(null, "", "#shipping"); route(); }
+      });
+      return;
     }
 
     if (!Cart.count()) { show("empty"); return focusStep("empty"); }

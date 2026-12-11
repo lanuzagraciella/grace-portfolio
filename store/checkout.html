@@ -144,12 +144,26 @@
 
         <div class="notice">
           <p class="eyebrow">Payment</p>
-          <p class="muted">Payment isn't connected yet. Placing this order records it but won't charge you.</p>
+          <p class="muted">Payment is simulated for now. Placing this order saves it to your account, and no card is charged.</p>
         </div>
+
+        <div class="notice notice--gate" id="auth-gate" hidden>
+          <p class="eyebrow">Sign in to place your order</p>
+          <p class="muted">Orders are saved to your account so you can track them. Your bag and shipping details stay as they are.</p>
+          <div class="notice__actions">
+            <a class="btn" href="login.html?next=checkout.html%23review">Sign in</a>
+            <a class="btn btn--ghost" href="signup.html?next=checkout.html%23review">Create account</a>
+          </div>
+        </div>
+
+        <p class="form__error-summary order-error" id="order-error" role="alert" hidden></p>
 
         <div class="form__actions">
           <button class="link-button eyebrow" type="button" data-goto="shipping">← Back to shipping</button>
-          <button class="btn" type="button" id="place-order">Place order</button>
+          <div class="place">
+            <p class="muted place__as" id="signed-in-as" hidden></p>
+            <button class="btn" type="button" id="place-order">Place order</button>
+          </div>
         </div>
       </section>
 
@@ -158,11 +172,16 @@
         <p class="eyebrow" id="confirmed-number"></p>
         <h1 class="checkout__title" id="confirmed-title" tabindex="-1"></h1>
         <p class="lead" id="confirmed-text"></p>
+        <div class="confirm__tracking" id="confirmed-tracking-block" hidden>
+          <p class="eyebrow muted">Tracking number</p>
+          <p class="order__tracking-number" id="confirmed-tracking"></p>
+        </div>
         <div class="notice">
-          <p class="muted">This is a demo order. No payment was taken, and nothing will ship.</p>
+          <p class="muted">Payment was simulated: no card was charged, and nothing will ship.</p>
         </div>
         <div class="form__actions form__actions--start">
-          <a class="btn" href="index.html#shop">Continue shopping</a>
+          <a class="btn" id="confirmed-history" href="account.html">View order history</a>
+          <a class="btn btn--ghost" href="index.html#shop">Continue shopping</a>
         </div>
       </section>
 
@@ -206,6 +225,7 @@
 
 <script src="data/products.js" defer></script>
 <script src="scripts/cart.js" defer></script>
+<script src="scripts/auth.js" defer></script>
 <script src="scripts/checkout.js" defer></script>
 </body>
 </html>

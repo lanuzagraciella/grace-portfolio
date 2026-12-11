@@ -1,14 +1,39 @@
 # Storefront foundation
 
-Static storefront for a premium minimalist shop: sticky navigation, editorial hero, a filterable product catalog, a cart with a slide-out bag, and a two-step checkout. There is no payment gateway: placing an order records it in the browser and takes no payment. Search and Account still point to `#`.
+Storefront for a premium minimalist shop: sticky navigation, editorial hero, a filterable product catalog, a cart with a slide-out bag, a two-step checkout, and customer accounts with order history. Payment is simulated: no payment gateway is connected. Search still points to `#`.
 
-Open `index.html` in a browser. There is no build step.
+## Running it
+Accounts and orders need the small server in `server/`. It has no dependencies; it uses Node's built-in SQLite, so you need Node 22.13 or newer. From this folder:
+
+```bash
+npm start
+```
+
+Then open http://127.0.0.1:3000. Run the API tests with:
+
+```bash
+npm test
+```
+
+You can still open `index.html` directly from disk to browse the catalog and use the bag. Sign-in, account pages and placing orders then show a message asking you to start the server.
+
+Settings (environment variables): `PORT` (default 3000), `HOST` (default 127.0.0.1), `DB_FILE` (default `server/var/atelier.db`, which git ignores), and `SECURE_COOKIES=1` when the site is served over HTTPS.
 
 ## Files
 - `styles/tokens.css`: colours, type scale, spacing scale and layout sizes. Change values here only.
 - `styles/main.css`: reset, layout primitives, dividers and components.
 - `scripts/nav.js`: collapses the announcement bar on scroll and opens and closes the mobile menu.
 - `checkout.html`: the checkout page (shipping, review, confirmation).
+- `login.html`, `signup.html`: sign-in and sign-up. Both accept `?next=` to return to checkout.
+- `account.html`: the customer dashboard with profile details and order history.
+- `scripts/auth.js`: talks to the account API and updates the account link in the nav.
+- `scripts/auth-pages.js`: the sign-in and sign-up forms.
+- `scripts/account.js`: the dashboard.
+- `server/server.js`: the HTTP server. It serves the storefront and the JSON API, and never serves `server/`, `tools/` or the database.
+- `server/db.js`: the SQLite schema. Products are re-seeded from `data/products.js` on every start.
+- `server/auth.js`: password hashing, sessions and the login rate limit.
+- `server/orders.js`: order creation and the owner-only order queries.
+- `server/test/api.test.js`: API tests, including the isolation tests.
 - `scripts/cart.js`: cart state saved in `localStorage`, the nav badge, the "Add to cart" buttons, and the bag drawer. It exposes `window.Cart`.
 - `scripts/checkout.js`: the checkout steps, form validation, shipping options and order placement.
 - `scripts/catalog.js`: renders product cards, builds the category filter pills from the data, filters without reloading, and opens the product details dialog.
@@ -49,5 +74,14 @@ The "Spacing scale" section and the CSS vase in the hero are placeholders. Remov
 - **Stock limits:** quantities can't go above `stock_count`. Sold-out products can't be added.
 - **Shipping:** Standard is $12, or free when the subtotal is $150 or more. Express is $28. Change these in `Cart.shippingOptions()` and `FREE_SHIPPING_THRESHOLD` in `scripts/cart.js`.
 - **Checkout steps:** each step is in the URL (`checkout.html#shipping`, `#review`, `#confirmed`), so the browser's Back button works. Shipping details are kept in `sessionStorage` for the current browser session only.
-- **Payment:** "Place order" saves the order to `sessionStorage` (`atelier.lastOrder.v1`), empties the cart and shows a confirmation. A payment provider plugs in at the `#place-order` click handler in `scripts/checkout.js`; orders should then be confirmed on a server, not in the browser.
+- **Placing an order:** customers must be signed in. Guests who reach the review step are asked to sign in or create an account, and come straight back with their bag and details intact. The browser sends only product IDs, quantities, the address and the shipping method. The server prices the order from its own products table, checks stock, and saves it against the signed-in customer with a unique order number and tracking number. The bag is then emptied. Payment is simulated: the order is marked `confirmed` without calling any gateway. A real payment step would go in `createOrder` in `server/orders.js`, before the order is saved.
 - `index.html#bag` opens the page with the bag drawer already open; the checkout page's "Edit bag" links use this.
+
+## Accounts and security
+- **Passwords:** hashed with scrypt and a per-user salt, then compared in constant time. Logins for unknown emails take the same time as wrong passwords, and both get the same message.
+- **Sessions:** a random 32-byte token in an `HttpOnly`, `SameSite=Lax` cookie. Only its SHA-256 hash is stored in the database. Sessions last 30 days, and signing out deletes the session on the server.
+- **Login limits:** 10 attempts per IP and email per 15 minutes. This limit is kept in memory, so it resets on restart and isn't shared between multiple server processes.
+- **CSRF:** write requests must be JSON, and when the browser sends an `Origin` header it must be this site.
+- **Headers:** every response sends a strict Content-Security-Policy (scripts only from this site), plus `X-Frame-Options: DENY` and `nosniff`.
+- **Customer data isolation:** every order query in `server/orders.js` includes `WHERE user_id = ?`, using the signed-in session's user. Any `user_id` sent in a request is ignored, and no function looks up an order by its ID alone. Asking for someone else's order returns the same 404 as an order that doesn't exist. Order IDs are random UUIDs, not sequential numbers. `npm test` checks all of this with two customers. As a check, I broke the scoping on purpose and the isolation test failed.
+- **Not yet done:** email verification, password reset and account deletion. Stock is checked at checkout but not reduced, because the catalog's stock counts come from `data/products.js`.

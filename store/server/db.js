@@ -1,0 +1,111 @@
+// SQLite database (Node's built-in node:sqlite, so there is nothing to install).
+// Tables: products (seeded from data/products.js), users, sessions, orders, order_items.
+const fs = require("fs");
+const path = require("path");
+const { DatabaseSync } = require("node:sqlite");
+
+function open(file) {
+  if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
+  const db = new DatabaseSync(file);
+  db.exec("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 3000;");
+  migrate(db);
+  seedProducts(db);
+  return db;
+}
+
+function migrate(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS products (
+      product_id   TEXT    PRIMARY KEY,
+      title        TEXT    NOT NULL,
+      description  TEXT    NOT NULL,
+      price_cents  INTEGER NOT NULL CHECK (price_cents >= 0),
+      category     TEXT    NOT NULL,
+      image        TEXT    NOT NULL,
+      stock_count  INTEGER NOT NULL DEFAULT 0 CHECK (stock_count >= 0)
+    );
+
+    CREATE TABLE IF NOT EXISTS users (
+      id             TEXT PRIMARY KEY,                 -- random UUID, never sequential
+      email          TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      name           TEXT NOT NULL,
+      password_hash  TEXT NOT NULL,                    -- scrypt, see auth.js
+      created_at     TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      token_hash  TEXT PRIMARY KEY,                    -- SHA-256 of the cookie value; the raw token is never stored
+      user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at  TEXT NOT NULL,
+      expires_at  TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+
+    CREATE TABLE IF NOT EXISTS orders (
+      id               TEXT PRIMARY KEY,               -- random UUID
+      user_id          TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      order_number     TEXT NOT NULL UNIQUE,
+      tracking_number  TEXT NOT NULL UNIQUE,
+      status           TEXT NOT NULL,
+      email            TEXT NOT NULL,
+      phone            TEXT,
+      ship_first_name  TEXT NOT NULL,
+      ship_last_name   TEXT NOT NULL,
+      ship_address1    TEXT NOT NULL,
+      ship_address2    TEXT,
+      ship_city        TEXT NOT NULL,
+      ship_region      TEXT,
+      ship_postal_code TEXT,
+      ship_country     TEXT NOT NULL,
+      shipping_method  TEXT NOT NULL,
+      shipping_cents   INTEGER NOT NULL,
+      subtotal_cents   INTEGER NOT NULL,
+      total_cents      INTEGER NOT NULL,
+      created_at       TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS order_items (
+      order_id         TEXT    NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+      product_id       TEXT    NOT NULL REFERENCES products(product_id),
+      title            TEXT    NOT NULL,               -- snapshot at time of purchase
+      image            TEXT    NOT NULL,
+      unit_price_cents INTEGER NOT NULL,
+      qty              INTEGER NOT NULL CHECK (qty > 0),
+      line_total_cents INTEGER NOT NULL,
+      PRIMARY KEY (order_id, product_id)
+    );
+  `);
+}
+
+// Products come from the same file the catalog page uses, so prices on the page and
+// prices charged at checkout can't disagree. Re-run on every start to pick up edits.
+function seedProducts(db) {
+  delete require.cache[require.resolve("../data/products.js")];
+  const products = require("../data/products.js");
+  const upsert = db.prepare(`
+    INSERT INTO products (product_id, title, description, price_cents, category, image, stock_count)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(product_id) DO UPDATE SET
+      title = excluded.title, description = excluded.description, price_cents = excluded.price_cents,
+      category = excluded.category, image = excluded.image, stock_count = excluded.stock_count`);
+  transaction(db, () => {
+    for (const p of products) {
+      upsert.run(p.product_id, p.title, p.description, Math.round(p.price * 100), p.category, p.image, p.stock_count);
+    }
+  });
+}
+
+function transaction(db, fn) {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const result = fn();
+    db.exec("COMMIT");
+    return result;
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
+}
+
+module.exports = { open, transaction };

@@ -1,0 +1,175 @@
+// Orders. Two rules hold everywhere in this file:
+//  1. Prices, shipping and totals are computed here from the products table. The client
+//     only sends product IDs, quantities and an address, never amounts.
+//  2. Every read is scoped by the signed-in user's id (WHERE user_id = ?). There is no
+//     function that fetches an order by id alone.
+const crypto = require("crypto");
+const { transaction } = require("./db");
+const { EMAIL_RE, normalizeEmail } = require("./auth");
+
+const FREE_SHIPPING_CENTS = 15000;
+const SHIPPING = {
+  standard: { label: "Standard", detail: "3–5 business days", cents: (sub) => (sub >= FREE_SHIPPING_CENTS ? 0 : 1200) },
+  express: { label: "Express", detail: "1–2 business days", cents: () => 2800 }
+};
+const COUNTRIES = ["US", "CA", "GB", "AU", "AE", "PT", "JP"];
+const NO_POSTAL_CODES = ["AE"];
+const MAX_LINES = 50;
+
+// Crockford base32: no I, L, O or U, so numbers are easy to read out over the phone.
+const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+function randomCode(len) {
+  const bytes = crypto.randomBytes(len);
+  let out = "";
+  for (let i = 0; i < len; i++) out += ALPHABET[bytes[i] & 31];
+  return out;
+}
+const newOrderNumber = () => "ATL-" + randomCode(8);
+const newTrackingNumber = () => "AT" + randomCode(14);
+
+function str(v, max) {
+  const s = String(v == null ? "" : v).trim();
+  return s.length > max ? null : s;
+}
+
+function validateShipTo(raw) {
+  const errors = {};
+  const src = raw && typeof raw === "object" ? raw : {};
+  const v = {
+    email: normalizeEmail(src.email),
+    phone: str(src.phone, 40),
+    firstName: str(src.firstName, 100),
+    lastName: str(src.lastName, 100),
+    address1: str(src.address1, 200),
+    address2: str(src.address2, 200),
+    city: str(src.city, 100),
+    region: str(src.region, 100),
+    postalCode: str(src.postalCode, 20),
+    country: str(src.country, 2)
+  };
+  for (const k of Object.keys(v)) if (v[k] === null) errors[k] = "Too long.";
+  if (!v.email || !EMAIL_RE.test(v.email) || v.email.length > 254) errors.email = "Enter a valid email address.";
+  for (const k of ["firstName", "lastName", "address1", "city"]) if (!v[k]) errors[k] = "Required.";
+  if (!COUNTRIES.includes(v.country)) errors.country = "We don't ship there yet.";
+  if (!NO_POSTAL_CODES.includes(v.country) && !v.postalCode) errors.postalCode = "Required.";
+  return { errors, values: v };
+}
+
+class OrderError extends Error {
+  constructor(status, message, details) { super(message); this.status = status; this.details = details; }
+}
+
+function createOrder(db, user, body) {
+  if (!user) throw new OrderError(401, "Sign in to place an order.");
+  body = body && typeof body === "object" ? body : {};
+
+  // Items: merge duplicates, check each against the products table and its stock.
+  if (!Array.isArray(body.items) || !body.items.length) throw new OrderError(400, "Your bag is empty.");
+  if (body.items.length > MAX_LINES) throw new OrderError(400, "Too many items.");
+  const qtyById = new Map();
+  for (const it of body.items) {
+    const id = it && typeof it.product_id === "string" ? it.product_id : null;
+    const qty = it && Number.isInteger(it.qty) ? it.qty : NaN;
+    if (!id || !(qty > 0)) throw new OrderError(400, "Invalid item in bag.");
+    qtyById.set(id, (qtyById.get(id) || 0) + qty);
+  }
+
+  const { errors, values: ship } = validateShipTo(body.shipTo);
+  if (Object.keys(errors).length) throw new OrderError(400, "Check your shipping details.", errors);
+
+  const method = SHIPPING[body.shippingMethod] ? body.shippingMethod : null;
+  if (!method) throw new OrderError(400, "Choose a shipping method.");
+
+  return transaction(db, () => {
+    const getProduct = db.prepare("SELECT product_id, title, image, price_cents, stock_count FROM products WHERE product_id = ?");
+    const lines = [];
+    for (const [id, qty] of qtyById) {
+      const p = getProduct.get(id);
+      if (!p) throw new OrderError(400, "A product in your bag is no longer available.");
+      if (qty > p.stock_count) {
+        throw new OrderError(409, p.stock_count === 0 ? `${p.title} is sold out.` : `Only ${p.stock_count} of ${p.title} available.`);
+      }
+      lines.push({ product_id: id, title: p.title, image: p.image, unit_price_cents: p.price_cents, qty, line_total_cents: p.price_cents * qty });
+    }
+    const subtotal = lines.reduce((n, l) => n + l.line_total_cents, 0);
+    const shippingCents = SHIPPING[method].cents(subtotal);
+
+    const order = {
+      id: crypto.randomUUID(),
+      user_id: user.id,
+      status: "confirmed", // payment is simulated: no gateway is called
+      created_at: new Date().toISOString()
+    };
+
+    const insert = db.prepare(`
+      INSERT INTO orders (id, user_id, order_number, tracking_number, status, email, phone,
+        ship_first_name, ship_last_name, ship_address1, ship_address2, ship_city, ship_region,
+        ship_postal_code, ship_country, shipping_method, shipping_cents, subtotal_cents, total_cents, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    // Order and tracking numbers are random; retry in the (very unlikely) event of a collision.
+    for (let attempt = 0; ; attempt++) {
+      order.order_number = newOrderNumber();
+      order.tracking_number = newTrackingNumber();
+      try {
+        insert.run(order.id, user.id, order.order_number, order.tracking_number, order.status, ship.email, ship.phone || null,
+          ship.firstName, ship.lastName, ship.address1, ship.address2 || null, ship.city, ship.region || null,
+          ship.postalCode || null, ship.country, method, shippingCents, subtotal, subtotal + shippingCents, order.created_at);
+        break;
+      } catch (err) {
+        if (!/UNIQUE/.test(err.message) || attempt >= 4) throw err;
+      }
+    }
+
+    const insertItem = db.prepare(`INSERT INTO order_items (order_id, product_id, title, image, unit_price_cents, qty, line_total_cents)
+      VALUES (?, ?, ?, ?, ?, ?, ?)`);
+    for (const l of lines) insertItem.run(order.id, l.product_id, l.title, l.image, l.unit_price_cents, l.qty, l.line_total_cents);
+
+    return getOrder(db, user.id, order.id);
+  });
+}
+
+function shape(row, items) {
+  return {
+    id: row.id,
+    order_number: row.order_number,
+    tracking_number: row.tracking_number,
+    status: row.status,
+    created_at: row.created_at,
+    email: row.email,
+    phone: row.phone,
+    ship_to: {
+      firstName: row.ship_first_name, lastName: row.ship_last_name,
+      address1: row.ship_address1, address2: row.ship_address2,
+      city: row.ship_city, region: row.ship_region, postalCode: row.ship_postal_code, country: row.ship_country
+    },
+    shipping: { method: row.shipping_method, label: SHIPPING[row.shipping_method].label, detail: SHIPPING[row.shipping_method].detail, price: row.shipping_cents / 100 },
+    subtotal: row.subtotal_cents / 100,
+    total: row.total_cents / 100,
+    items: items.map((i) => ({
+      product_id: i.product_id, title: i.title, image: i.image,
+      unit_price: i.unit_price_cents / 100, qty: i.qty, line_total: i.line_total_cents / 100
+    }))
+  };
+}
+
+// Owner-scoped reads. user_id is always part of the WHERE clause.
+function getOrder(db, userId, orderId) {
+  const row = db.prepare("SELECT * FROM orders WHERE id = ? AND user_id = ?").get(String(orderId), userId);
+  if (!row) return null;
+  const items = db.prepare("SELECT * FROM order_items WHERE order_id = ? ORDER BY rowid").all(row.id);
+  return shape(row, items);
+}
+
+function listOrders(db, userId) {
+  const rows = db.prepare("SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 200").all(userId);
+  if (!rows.length) return [];
+  // Items are fetched only for this user's order ids, joined back through orders.user_id as a second guard.
+  const items = db.prepare(`
+    SELECT oi.* FROM order_items oi JOIN orders o ON o.id = oi.order_id
+    WHERE o.user_id = ? ORDER BY oi.rowid`).all(userId);
+  const byOrder = new Map(rows.map((r) => [r.id, []]));
+  for (const i of items) if (byOrder.has(i.order_id)) byOrder.get(i.order_id).push(i);
+  return rows.map((r) => shape(r, byOrder.get(r.id)));
+}
+
+module.exports = { createOrder, getOrder, listOrders, OrderError };

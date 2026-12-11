@@ -1,0 +1,11 @@
+{
+  "name": "atelier-store",
+  "private": true,
+  "description": "Atelier storefront with accounts and order history. No dependencies.",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test server/test/*.test.js",
+    "build:sql": "node tools/build-sql.js"
+  }
+}
