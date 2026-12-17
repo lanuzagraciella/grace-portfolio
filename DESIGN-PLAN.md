@@ -57,3 +57,28 @@ Motion: fade and rise on scroll, flip cards, gently tilted screenshots, a slow d
 4. **Testimonials:** screenshots or LinkedIn recommendations.
 5. **Accent colour** choice (or keep the black/cream look).
 6. **Voice:** bold like the reference, or more polished/corporate?
+
+## 5. Second reference: portfolio.yanzcruz.com
+
+The same designer (YC Studio) built both references, so they share one visual language.
+
+| Section (top → bottom) | Design |
+|---|---|
+| Intro gate | Cream screen with a huge chunky logo mark + a one-line promise with the key words in red, a script signature, two buttons ("enter" / "simple mode") |
+| Hero | Cream, full-length cut-out portrait centred, "Available for projects" pill, role tag box, red pill CTA + underlined secondary link |
+| Tape banners | Two crossing diagonal ribbons (red + cream) scrolling skill words, separated by ✦ |
+| "I think about…" | Dark band with red glow; a stacked list of 5 big lines, a red highlighter under the last one, huge outline counter "05 / 05" |
+| Four roles | Cream; a red string-line path that draws on scroll, linking 4 labelled stops (01–04) |
+| About | Draggable/flippable lanyard ID badge with a photo, headline with the last phrase in red, pill tags (location, tools) |
+| Work | Big headline with one red word, filter chips with counts, a fanned 3D card carousel of project screenshots, dot pager, "got an offer worth *selling*?" CTA |
+| Services | Black; "one woman. four hats." with a red last line; 4 tall tiles (one photo, one solid red), tabs that swap the detail row below with buttons |
+| Process | 6 numbered steps (scroll-pinned) |
+| Case study / funnels | "find my funnel" picker + one funnel breakdown |
+| Testimonials | "client receipts" |
+| Contact | "Your move." closing CTA |
+
+**Type:** a heavy, tightly spaced rounded display sans for headlines, all lowercase; a clean sans for body text; a script for signatures. **Colour:** cream #EEEAE5 / near-black #111 / red #8E0A0A.
+
+## 6. Direction: "exact design"
+
+Match both references as closely as possible in **layout, section order, components, type styles, spacing and interactions**, filled with Grace's own content. We still don't reuse their copy, photos, logos, names or signature marks (the YC logo, the "xoxo" signature, the ace-card artwork); Grace gets her own versions of each.
