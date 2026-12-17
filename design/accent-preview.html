@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accent colour preview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500&family=Manrope:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#0A0A0A;--cream:#F3EFE7;--muted:#A39E94;--line:#262420}
+*{box-sizing:border-box}body{margin:0;background:#1a1a1a;font-family:Manrope,Arial,sans-serif;color:var(--cream)}
+.wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:24px}
+.opt{border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.label{padding:14px 20px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:13px;display:flex;gap:10px;align-items:center;background:var(--bg)}
+.sw{width:18px;height:18px;border-radius:50%;background:var(--a)}
+.hero{background:var(--cream);color:#111;padding:44px 28px;text-align:center}
+.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#6b665e}
+h1{font-weight:800;font-size:34px;line-height:1.05;letter-spacing:-.02em;margin:12px 0 14px}
+.pill{font-family:"Playfair Display",serif;font-style:italic;font-weight:500;color:var(--a);background:#fff;border-radius:999px;padding:0 .3em;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.hero p{font-size:14px;color:#4a463f;margin:0 auto 20px;max-width:30ch}
+.btn{display:inline-block;background:#111;color:var(--cream);border-radius:999px;padding:11px 20px;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.band{background:var(--a);padding:30px 28px}
+.band h2{margin:0 0 8px;font-size:24px;font-weight:800;letter-spacing:-.01em}
+.band p{margin:0;font-size:14px;opacity:.9}
+.dark{background:var(--bg);padding:30px 28px}
+.dark h2{font-family:"Playfair Display",serif;font-style:italic;font-weight:500;font-size:34px;margin:0 0 18px;text-align:center}
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px 12px;text-align:center;background:#111}
+.ico{width:34px;height:34px;margin:0 auto 10px;border-radius:8px;border:2px solid var(--a);position:relative}
+.ico:after{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--a)}
+.card b{display:block;font-size:13px}.card i{font-family:"Playfair Display",serif;color:var(--muted);font-size:12px}
+.stat{font-size:54px;font-weight:800;letter-spacing:-.04em;color:var(--a);text-align:center;margin:22px 0 0;line-height:1}
+.stat small{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-top:6px}
+</style></head><body><div class="wrap">
+<script>
+[["Emerald","#1F6B52"],["Cobalt","#2F4FE0"],["Burnt orange","#C8531E"]].forEach(([n,c])=>document.write(`
+<section class="opt" style="--a:${c}">
+<div class="label"><span class="sw"></span>${n} · ${c}</div>
+<div class="hero"><div class="eyebrow">by Grace Lanuza · AI &amp; Automation Marketing</div>
+<h1>I build marketing that <span class="pill">runs itself</span>.</h1>
+<p>Systems that find, nurture and convert, while you focus on the work.</p><span class="btn">See the work ↓</span></div>
+<div class="band"><h2>Systems that sell.</h2><p>AI, automation and strategy, built into one engine.</p></div>
+<div class="dark"><h2>The work</h2><div class="cards">
+<div class="card"><div class="ico"></div><b>Automate</b><i>Build the engine.</i></div>
+<div class="card"><div class="ico"></div><b>Market</b><i>Give it a voice.</i></div>
+<div class="card"><div class="ico"></div><b>Scale</b><i>Let it grow.</i></div></div>
+<div class="stat">10×<small>example stat</small></div></div>
+</section>`));
+</script></div></body></html>

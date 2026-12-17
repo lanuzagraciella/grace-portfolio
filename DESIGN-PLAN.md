@@ -45,7 +45,7 @@ Option A (keep Grace's current identity, add the reference's drama):
 
 Option B (closer to the reference): wine / black / white exactly. Risk: it looks too much like Cha's brand.
 
-**Recommendation:** Option A, so the site is clearly Grace's.
+**Decision:** Option A (black/cream + one accent). Accent candidates in `design/accent-preview.html`: Emerald #1F6B52, Cobalt #2F4FE0, Burnt orange #C8531E.
 
 Motion: fade and rise on scroll, flip cards, gently tilted screenshots, a slow drift on the hero word. All of it respects reduced-motion settings.
 
